@@ -1,190 +1,184 @@
 "use client";
 
-import React, { useRef, useState } from "react";
-import { motion, useMotionValue, useSpring, useTransform } from "framer-motion";
-import { Check, Heart, Plus, Sparkles } from "lucide-react";
+import React, { useState } from "react";
+import { motion } from "framer-motion";
+import { Check, Eye, Heart, Plus, Star } from "lucide-react";
 import { Product } from "@/types/shop";
-import { ProductArt } from "./ProductArt";
 
 interface ProductCardProps {
   product: Product;
   categoryLabel: string;
-  onAddToBasket: (product: Product, petNameNote: string) => void;
+  isWishlisted: boolean;
+  onToggleWishlist: (productId: string) => void;
+  onQuickView: (product: Product) => void;
+  onAddToBasket: (
+    product: Product,
+    options?: { petNameNote?: string; selectedSize?: string; selectedColor?: string }
+  ) => void;
 }
 
 export function ProductCard({
   product,
   categoryLabel,
+  isWishlisted,
+  onToggleWishlist,
+  onQuickView,
   onAddToBasket,
 }: ProductCardProps) {
-  const cardRef = useRef<HTMLDivElement>(null);
-  const [petNameNote, setPetNameNote] = useState("");
+  const [selectedColor, setSelectedColor] = useState(
+    product.colorOptions[0]?.name || ""
+  );
   const [added, setAdded] = useState(false);
-  const [liked, setLiked] = useState(false);
 
-  const mouseX = useMotionValue(0);
-  const mouseY = useMotionValue(0);
-
-  const rotateX = useSpring(useTransform(mouseY, [-0.5, 0.5], [9, -9]), {
-    stiffness: 260,
-    damping: 22,
-  });
-  const rotateY = useSpring(useTransform(mouseX, [-0.5, 0.5], [-9, 9]), {
-    stiffness: 260,
-    damping: 22,
-  });
-
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    const rect = cardRef.current?.getBoundingClientRect();
-    if (!rect) return;
-    const xPct = (e.clientX - rect.left) / rect.width - 0.5;
-    const yPct = (e.clientY - rect.top) / rect.height - 0.5;
-    mouseX.set(xPct);
-    mouseY.set(yPct);
-  };
-
-  const handleMouseLeave = () => {
-    mouseX.set(0);
-    mouseY.set(0);
-  };
-
-  const handleAdd = () => {
-    onAddToBasket(product, petNameNote.trim());
+  const handleQuickAdd = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    onAddToBasket(product, {
+      selectedColor,
+      selectedSize: product.sizes?.[0],
+    });
     setAdded(true);
-    window.setTimeout(() => setAdded(false), 1400);
+    window.setTimeout(() => setAdded(false), 1300);
   };
 
   return (
-    <motion.div
+    <motion.article
       layout
-      initial={{ opacity: 0, y: 24, scale: 0.96 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, scale: 0.94 }}
-      transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-      style={{ perspective: 1000 }}
+      initial={{ opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, scale: 0.96 }}
+      transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+      onClick={() => onQuickView(product)}
+      className="group cursor-pointer flex flex-col rounded-2xl bg-white border border-[#6A329F]/10 overflow-hidden transition-shadow duration-300 hover:shadow-[0_20px_42px_-16px_rgba(106,50,159,0.2)]"
     >
-      <motion.article
-        ref={cardRef}
-        onMouseMove={handleMouseMove}
-        onMouseLeave={handleMouseLeave}
-        style={{ rotateX, rotateY, transformStyle: "preserve-3d" }}
-        className="group relative h-full flex flex-col rounded-[2rem] clay-card p-4 sm:p-5 overflow-hidden transition-shadow duration-300 hover:shadow-[0_24px_48px_-12px_rgba(106,50,159,0.24)]"
-      >
-        {/* Glossy Sheen Sweep on Hover */}
-        <div className="pointer-events-none absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-out bg-gradient-to-r from-transparent via-white/45 to-transparent skew-x-[-20deg] z-20" />
+      {/* Studio Photography Frame (4:5) */}
+      <div className="relative aspect-[4/5] w-full overflow-hidden bg-[#FDF4F8]">
+        <img
+          src={product.image}
+          alt={product.name}
+          loading="lazy"
+          className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+        />
 
-        {/* Top Badges */}
-        <div className="relative z-10 flex items-center justify-between gap-2 mb-3">
+        {/* Subtle Top Row: Editorial Badge + Wishlist */}
+        <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
           {product.badge ? (
-            <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#EADCF8] text-[#6A329F] text-[11px] font-extrabold uppercase tracking-wider">
-              <Sparkles className="w-3 h-3 text-[#FF7EB9]" />
+            <span className="px-2.5 py-1 rounded-full bg-white/92 backdrop-blur-md text-[11px] font-semibold text-[#6A329F] border border-[#6A329F]/10 shadow-sm">
               {product.badge}
             </span>
           ) : (
-            <span className="px-3 py-1 rounded-full bg-[#FFF0F7] text-[#FF7EB9] text-[11px] font-extrabold uppercase tracking-wider">
-              Handmade
-            </span>
+            <span />
           )}
 
           <button
             type="button"
-            aria-label="Favorite item"
-            onClick={() => setLiked((prev) => !prev)}
-            className="w-8 h-8 rounded-full bg-white/90 border border-[#FF7EB9]/25 flex items-center justify-center cursor-pointer transition-transform active:scale-90"
+            aria-label={isWishlisted ? "Remove from wishlist" : "Save to wishlist"}
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggleWishlist(product.id);
+            }}
+            className="w-8 h-8 rounded-full bg-white/92 backdrop-blur-md border border-[#6A329F]/10 flex items-center justify-center cursor-pointer transition-transform active:scale-90 shadow-sm"
           >
             <Heart
-              className={`w-4 h-4 transition-colors ${
-                liked ? "fill-[#FF7EB9] text-[#FF7EB9]" : "text-[#6A329F]/60"
+              className={`w-4 h-4 stroke-[1.75] transition-colors ${
+                isWishlisted
+                  ? "fill-[#FF7EB9] text-[#FF7EB9]"
+                  : "text-[#6A329F]/70 hover:text-[#FF7EB9]"
               }`}
             />
           </button>
         </div>
 
-        {/* Studio Pastel Clay Art Preview */}
-        <div className="relative" style={{ transform: "translateZ(18px)" }}>
-          <ProductArt
-            motif={product.motif}
-            palette={product.palette}
-            petNamePreview={petNameNote.trim() ? petNameNote.trim().slice(0, 8).toUpperCase() : undefined}
-          />
-          <span className="absolute bottom-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-white/90 backdrop-blur-sm text-[11px] font-bold text-[#2E86DE] shadow-sm">
-            {product.petFor === "dog"
-              ? "🐶 For Dogs"
-              : product.petFor === "cat"
-              ? "🐱 For Cats"
-              : "🐾 Cats & Dogs"}
+        {/* Hover Quick-Action Bar */}
+        <div className="absolute inset-x-3 bottom-3 flex items-center gap-2 opacity-100 sm:opacity-0 sm:translate-y-2 sm:group-hover:opacity-100 sm:group-hover:translate-y-0 transition-all duration-300">
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onQuickView(product);
+            }}
+            className="flex-1 py-2 px-3 rounded-full bg-white/95 backdrop-blur-md text-[#6A329F] font-display text-xs font-semibold inline-flex items-center justify-center gap-1.5 shadow-md hover:bg-white cursor-pointer"
+          >
+            <Eye className="w-3.5 h-3.5 stroke-[1.75]" />
+            Quick View
+          </button>
+
+          <button
+            type="button"
+            onClick={handleQuickAdd}
+            className={`flex-1 py-2 px-3 rounded-full font-display text-xs font-semibold inline-flex items-center justify-center gap-1.5 shadow-md cursor-pointer transition-colors ${
+              added
+                ? "bg-[#6A329F] text-white"
+                : "bg-[#FF7EB9] hover:bg-[#ef62a4] text-white"
+            }`}
+          >
+            {added ? (
+              <>
+                <Check className="w-3.5 h-3.5 stroke-[2]" />
+                Added
+              </>
+            ) : (
+              <>
+                <Plus className="w-3.5 h-3.5 stroke-[2]" />
+                Quick Add
+              </>
+            )}
+          </button>
+        </div>
+      </div>
+
+      {/* Product Info */}
+      <div className="p-4 flex-1 flex flex-col">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[11px] font-semibold text-[#6C5782] truncate">
+            {categoryLabel}
           </span>
-          <span className="absolute bottom-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-white/90 backdrop-blur-sm text-[11px] font-bold text-[#6A329F] shadow-sm">
-            {product.leadTime}
+          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#29173B] tabular-nums shrink-0">
+            <Star className="w-3 h-3 fill-[#F5B942] text-[#F5B942]" />
+            {product.rating.toFixed(1)}
+            <span className="text-[#6C5782]">({product.reviewCount})</span>
           </span>
         </div>
 
-        {/* Content */}
-        <div className="mt-4 flex-1 flex flex-col">
-          <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#FF7EB9] line-clamp-1">
-            {categoryLabel}
-          </p>
-          <h3 className="font-display text-lg sm:text-xl font-bold text-[#6A329F] mt-1 leading-snug">
-            {product.name}
-          </h3>
-          <p className="text-xs sm:text-sm text-[#5D4378] mt-1.5 leading-relaxed line-clamp-2">
-            {product.description}
-          </p>
+        <h3 className="font-display text-base font-semibold text-[#29173B] mt-1 leading-snug group-hover:text-[#6A329F] transition-colors">
+          {product.name}
+        </h3>
 
-          <p className="mt-2 text-[11px] font-semibold text-[#6A329F]/70">
-            Craft: {product.materials}
-          </p>
+        <p className="text-xs text-[#6C5782] mt-1 line-clamp-2 leading-relaxed">
+          {product.description}
+        </p>
 
-          {product.customizable && (
-            <div className="mt-3">
-              <input
-                type="text"
-                maxLength={18}
-                value={petNameNote}
-                onChange={(e) => setPetNameNote(e.target.value)}
-                placeholder="Optional: Pet name note..."
-                className="w-full px-3 py-2 rounded-xl bg-white/90 border border-[#FF7EB9]/30 focus:border-[#6A329F] focus:outline-none text-xs font-semibold text-[#351C4D] placeholder:text-[#6A329F]/40"
+        {/* Bottom Row: Swatches + Price */}
+        <div className="mt-auto pt-3.5 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+            {product.colorOptions.map((c) => (
+              <button
+                key={c.name}
+                type="button"
+                title={c.name}
+                aria-label={c.name}
+                onClick={() => setSelectedColor(c.name)}
+                style={{ backgroundColor: c.hex }}
+                className={`w-4 h-4 rounded-full cursor-pointer border border-black/10 transition-transform ${
+                  selectedColor === c.name
+                    ? "ring-2 ring-offset-1 ring-[#6A329F] scale-110"
+                    : "hover:scale-105"
+                }`}
               />
-            </div>
-          )}
+            ))}
+          </div>
 
-          {/* Price + Add to Basket */}
-          <div className="mt-auto pt-4 flex items-center justify-between gap-3">
-            <div className="flex items-baseline gap-1.5">
-              <span className="font-display text-2xl font-bold text-[#6A329F]">
-                ${product.price}
+          <div className="flex items-baseline gap-1.5 tabular-nums">
+            {product.originalPrice && (
+              <span className="text-xs line-through text-[#6C5782]/60">
+                ${product.originalPrice}
               </span>
-              {product.originalPrice && (
-                <span className="text-xs font-bold line-through text-[#6A329F]/40">
-                  ${product.originalPrice}
-                </span>
-              )}
-            </div>
-
-            <motion.button
-              type="button"
-              whileHover={{ scale: 1.04 }}
-              whileTap={{ scale: 0.92 }}
-              onClick={handleAdd}
-              className={`px-4 py-2.5 rounded-full font-display text-xs sm:text-sm font-semibold cursor-pointer inline-flex items-center gap-1.5 transition-all ${
-                added ? "clay-btn-lavender" : "clay-btn-pink"
-              }`}
-            >
-              {added ? (
-                <>
-                  <Check className="w-4 h-4" />
-                  Added
-                </>
-              ) : (
-                <>
-                  <Plus className="w-4 h-4" />
-                  Add to Basket
-                </>
-              )}
-            </motion.button>
+            )}
+            <span className="font-display text-lg font-semibold text-[#6A329F]">
+              ${product.price}
+            </span>
           </div>
         </div>
-      </motion.article>
-    </motion.div>
+      </div>
+    </motion.article>
   );
 }

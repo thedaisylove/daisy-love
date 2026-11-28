@@ -2,34 +2,38 @@
 
 @theme {
   --color-blush: #fff6fa;
+  --color-porcelain: #fffbfd;
   --color-lavender: #6a329f;
-  --color-lavender-soft: #eadcf8;
+  --color-lavender-deep: #4e2278;
+  --color-lavender-soft: #f3eafc;
   --color-pink: #ff7eb9;
-  --color-pink-deep: #eb569d;
+  --color-pink-deep: #e85a9c;
   --color-sky: #2e86de;
-  --color-ink: #351c4d;
+  --color-ink: #29173b;
+  --color-ink-muted: #6c5782;
   --font-display: var(--font-fredoka), "Fredoka", ui-rounded, system-ui, sans-serif;
   --font-body: var(--font-nunito), "Nunito", ui-sans-serif, system-ui, sans-serif;
 }
 
 :root {
   --bg-blush: #fff6fa;
+  --surface-card: #ffffff;
   --brand-lavender: #6a329f;
   --brand-pink: #ff7eb9;
   --brand-sky: #2e86de;
-  --brand-ink: #351c4d;
+  --brand-ink: #29173b;
 }
 
 html {
   background-color: #fff6fa;
-  color: #351c4d;
+  color: #29173b;
   scroll-behavior: auto;
 }
 
 body {
   font-family: var(--font-body);
   background-color: #fff6fa;
-  color: #351c4d;
+  color: #29173b;
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
 }
@@ -42,70 +46,51 @@ h4,
   font-family: var(--font-display);
 }
 
-/* Soft Gingham Lilac Pattern */
-.bg-gingham-lilac {
-  background-color: #fff6fa;
-  background-image:
-    linear-gradient(90deg, rgba(106, 50, 159, 0.055) 50%, transparent 50%),
-    linear-gradient(rgba(106, 50, 159, 0.055) 50%, transparent 50%);
-  background-size: 28px 28px;
-}
-
-.bg-gingham-pink {
-  background-color: #fff8fc;
-  background-image:
-    linear-gradient(90deg, rgba(255, 126, 185, 0.08) 50%, transparent 50%),
-    linear-gradient(rgba(255, 126, 185, 0.08) 50%, transparent 50%);
-  background-size: 24px 24px;
-}
-
-/* Kawaii Luxury 3D Claymorphism Surfaces */
-.clay-card {
-  background: linear-gradient(155deg, #ffffff 0%, #fff4fa 100%);
-  border: 2px solid rgba(255, 255, 255, 0.92);
+/* Editorial Luxury Surface Tokens */
+.luxury-surface {
+  background-color: #ffffff;
+  border: 1px solid rgba(106, 50, 159, 0.09);
   box-shadow:
-    inset 0 4px 10px rgba(255, 255, 255, 0.95),
-    inset 0 -6px 14px rgba(106, 50, 159, 0.08),
-    0 18px 38px -12px rgba(106, 50, 159, 0.16),
-    0 6px 14px -4px rgba(255, 126, 185, 0.18);
+    0 1px 2px rgba(41, 23, 59, 0.03),
+    0 12px 32px -16px rgba(106, 50, 159, 0.12);
 }
 
-.clay-pill {
+.luxury-surface-tinted {
+  background: linear-gradient(180deg, #ffffff 0%, #fff8fb 100%);
+  border: 1px solid rgba(106, 50, 159, 0.08);
   box-shadow:
-    inset 0 2px 5px rgba(255, 255, 255, 0.85),
-    inset 0 -3px 6px rgba(106, 50, 159, 0.1),
-    0 8px 18px -6px rgba(106, 50, 159, 0.18);
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 14px 36px -18px rgba(106, 50, 159, 0.14);
 }
 
+/* Refined Tactile Claymorphic Primary Buttons */
 .clay-btn-pink {
-  background: linear-gradient(180deg, #ff99c9 0%, #ff7eb9 55%, #f363a6 100%);
+  background: linear-gradient(180deg, #ff8ec2 0%, #ff7eb9 52%, #ef62a4 100%);
   color: #ffffff;
-  border: 1.5px solid rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.55);
   box-shadow:
-    inset 0 3px 6px rgba(255, 255, 255, 0.7),
-    inset 0 -4px 8px rgba(173, 35, 102, 0.28),
-    0 14px 28px -8px rgba(255, 126, 185, 0.65),
-    0 4px 10px -2px rgba(106, 50, 159, 0.15);
+    inset 0 2px 4px rgba(255, 255, 255, 0.55),
+    inset 0 -3px 6px rgba(175, 42, 108, 0.24),
+    0 10px 24px -10px rgba(239, 98, 164, 0.65);
 }
 
 .clay-btn-lavender {
-  background: linear-gradient(180deg, #874cc2 0%, #6a329f 65%, #552385 100%);
+  background: linear-gradient(180deg, #7d44b5 0%, #6a329f 60%, #572586 100%);
   color: #ffffff;
-  border: 1.5px solid rgba(255, 255, 255, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.3);
   box-shadow:
-    inset 0 3px 6px rgba(255, 255, 255, 0.42),
-    inset 0 -4px 8px rgba(42, 12, 72, 0.35),
-    0 14px 28px -8px rgba(106, 50, 159, 0.5);
+    inset 0 2px 4px rgba(255, 255, 255, 0.35),
+    inset 0 -3px 6px rgba(34, 10, 58, 0.35),
+    0 10px 24px -10px rgba(106, 50, 159, 0.45);
 }
 
 .clay-btn-cream {
-  background: linear-gradient(180deg, #ffffff 0%, #fff0f7 100%);
+  background-color: #ffffff;
   color: #6a329f;
-  border: 1.5px solid rgba(255, 126, 185, 0.35);
+  border: 1px solid rgba(106, 50, 159, 0.16);
   box-shadow:
-    inset 0 3px 6px rgba(255, 255, 255, 0.95),
-    inset 0 -4px 8px rgba(255, 126, 185, 0.16),
-    0 12px 24px -8px rgba(106, 50, 159, 0.16);
+    inset 0 2px 4px rgba(255, 255, 255, 0.9),
+    0 8px 20px -10px rgba(41, 23, 59, 0.14);
 }
 
 /* Marquee Animation */
@@ -121,22 +106,25 @@ h4,
 .animate-marquee {
   display: flex;
   width: max-content;
-  animation: marquee-scroll 28s linear infinite;
+  animation: marquee-scroll 34s linear infinite;
 }
 
 .animate-marquee:hover {
   animation-play-state: paused;
 }
 
-/* Custom pastel scrollbar */
+/* Subtle scrollbar */
 ::-webkit-scrollbar {
-  width: 10px;
+  width: 9px;
 }
 ::-webkit-scrollbar-track {
   background: #fff6fa;
 }
 ::-webkit-scrollbar-thumb {
-  background: linear-gradient(180deg, #ff7eb9, #6a329f);
+  background: #d8c2ee;
   border-radius: 9999px;
   border: 2px solid #fff6fa;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #6a329f;
 }

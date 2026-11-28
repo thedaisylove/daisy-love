@@ -17,9 +17,9 @@ export interface CategoryInfo {
   id: CategoryId;
   label: string;
   shortLabel: string;
-  emoji: string;
   accent: string;
   tagline: string;
+  image: string;
 }
 
 export type TagShape = "paw" | "heart" | "bone" | "cloud";
@@ -50,27 +50,15 @@ export interface Product {
   badge?: string;
   petFor: "all" | "dog" | "cat";
   customizable: boolean;
+  rating: number;
+  reviewCount: number;
+  sizes?: string[];
+  colorOptions: { name: string; hex: string }[];
+  image: string;
   description: string;
   materials: string;
   leadTime: string;
-  palette: {
-    primary: string;
-    secondary: string;
-    accent: string;
-  };
-  motif:
-    | "collar-bow"
-    | "name-tag"
-    | "dog-tag"
-    | "paw-charm"
-    | "room-decor"
-    | "paw-painting"
-    | "birthday-box"
-    | "welcome-box"
-    | "surprise-box"
-    | "photo-frame"
-    | "memory-card"
-    | "soft-toy";
+  careNote: string;
 }
 
 export interface CartItem {
@@ -81,11 +69,8 @@ export interface CartItem {
   price: number;
   quantity: number;
   petNameNote: string;
-  palette: {
-    primary: string;
-    secondary: string;
-    accent: string;
-  };
-  motif: Product["motif"];
+  selectedSize?: string;
+  selectedColor?: string;
+  image: string;
   customTagMeta?: CustomTagConfig;
 }

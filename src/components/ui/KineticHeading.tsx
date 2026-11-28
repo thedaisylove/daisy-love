@@ -22,7 +22,7 @@ export function KineticHeading({
   const Tag = as;
 
   return (
-    <Tag className={`font-display leading-[1.1] ${className}`}>
+    <Tag className={`font-display leading-[1.08] tracking-[-0.02em] ${className}`}>
       {words.map((word, idx) => {
         const isHighlighted =
           highlightWord &&
@@ -32,20 +32,16 @@ export function KineticHeading({
         return (
           <span
             key={`${word}-${idx}`}
-            className="inline-block overflow-hidden align-bottom mr-[0.28em] pb-1"
+            className="inline-block overflow-hidden align-bottom mr-[0.26em] pb-0.5"
           >
             <motion.span
-              className={`inline-block ${
-                isHighlighted
-                  ? "text-[#FF7EB9] drop-shadow-[0_3px_0_rgba(106,50,159,0.16)]"
-                  : ""
-              }`}
-              initial={{ y: "110%", opacity: 0, rotate: 2 }}
-              whileInView={{ y: "0%", opacity: 1, rotate: 0 }}
+              className={`inline-block ${isHighlighted ? "text-[#FF7EB9]" : ""}`}
+              initial={{ y: "105%", opacity: 0 }}
+              whileInView={{ y: "0%", opacity: 1 }}
               viewport={{ once: true, amount: 0.25 }}
               transition={{
-                duration: 0.62,
-                delay: delay + idx * 0.055,
+                duration: 0.55,
+                delay: delay + idx * 0.045,
                 ease: [0.22, 1, 0.36, 1],
               }}
             >

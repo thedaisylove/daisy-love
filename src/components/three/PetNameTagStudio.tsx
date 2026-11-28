@@ -7,29 +7,15 @@ import * as THREE from "three";
 import { TAG_COLORS } from "@/data/products";
 import { CustomTagConfig, PetSpecies, RimFinish, TagShape } from "@/types/shop";
 import { ClayButton } from "@/components/ui/ClayButton";
-import { Check, Sparkles as SparklesIcon } from "lucide-react";
+import { Check, RotateCw } from "lucide-react";
 
 function buildTagShape(kind: TagShape, scale = 1): THREE.Shape {
   const s = new THREE.Shape();
 
   if (kind === "heart") {
     s.moveTo(0, -0.78 * scale);
-    s.bezierCurveTo(
-      1.15 * scale,
-      -0.1 * scale,
-      1.15 * scale,
-      0.95 * scale,
-      0,
-      0.48 * scale
-    );
-    s.bezierCurveTo(
-      -1.15 * scale,
-      0.95 * scale,
-      -1.15 * scale,
-      -0.1 * scale,
-      0,
-      -0.78 * scale
-    );
+    s.bezierCurveTo(1.15 * scale, -0.1 * scale, 1.15 * scale, 0.95 * scale, 0, 0.48 * scale);
+    s.bezierCurveTo(-1.15 * scale, 0.95 * scale, -1.15 * scale, -0.1 * scale, 0, -0.78 * scale);
     return s;
   }
 
@@ -57,7 +43,6 @@ function buildTagShape(kind: TagShape, scale = 1): THREE.Shape {
     return s;
   }
 
-  // Default: Paw silhouette badge
   s.absarc(0, -0.08 * scale, 0.76 * scale, 0, Math.PI * 2, false);
   return s;
 }
@@ -78,52 +63,34 @@ function createNameplateTexture(
     ctx.fillStyle = bgHex;
     ctx.fillRect(0, 0, 512, 512);
 
-    // Subtle pastel vignette
     const grad = ctx.createRadialGradient(256, 200, 40, 256, 256, 260);
-    grad.addColorStop(0, "rgba(255,255,255,0.28)");
-    grad.addColorStop(1, "rgba(106,50,159,0.12)");
+    grad.addColorStop(0, "rgba(255,255,255,0.24)");
+    grad.addColorStop(1, "rgba(41,23,59,0.1)");
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, 512, 512);
 
-    // Soft decorative sparkles
-    ctx.fillStyle = "rgba(255,255,255,0.55)";
-    const dots = [
-      [140, 180, 6],
-      [372, 185, 5],
-      [165, 340, 5],
-      [350, 332, 6],
-    ];
-    dots.forEach(([x, y, r]) => {
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.fill();
-    });
-
-    // Species / Brand micro header
     ctx.fillStyle = textHex;
-    ctx.globalAlpha = 0.85;
-    ctx.font = "700 26px Fredoka, Nunito, sans-serif";
+    ctx.globalAlpha = 0.8;
+    ctx.font = "600 22px Fredoka, Nunito, sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    const badgeText = species === "cat" ? "CAT • DAISY'S LOVE" : "PUP • DAISY'S LOVE";
+    const badgeText = species === "cat" ? "CAT EDITION" : "DOG EDITION";
     ctx.fillText(badgeText, 256, shape === "heart" ? 215 : 196);
 
-    // Main Pet Name
     ctx.globalAlpha = 1;
     const display = (petName.trim() || "DAISY").slice(0, 12).toUpperCase();
-    const fontSize = display.length > 8 ? 56 : display.length > 5 ? 68 : 82;
+    const fontSize = display.length > 8 ? 54 : display.length > 5 ? 66 : 80;
     ctx.font = `700 ${fontSize}px Fredoka, Nunito, sans-serif`;
 
-    // Soft embossed drop shadow
-    ctx.fillStyle = "rgba(53,28,77,0.22)";
+    ctx.fillStyle = "rgba(41,23,59,0.18)";
     ctx.fillText(display, 258, shape === "heart" ? 276 : 262);
 
     ctx.fillStyle = textHex;
     ctx.fillText(display, 256, shape === "heart" ? 272 : 258);
 
-    // Cute heart / paw footer
-    ctx.font = "600 28px sans-serif";
-    ctx.fillText(species === "cat" ? "🐾 ♡ 🐾" : "🦴 🐾 🦴", 256, shape === "heart" ? 328 : 320);
+    ctx.font = "600 18px Nunito, sans-serif";
+    ctx.globalAlpha = 0.78;
+    ctx.fillText("MADE BY DAISY'S LOVE", 256, shape === "heart" ? 326 : 318);
   }
 
   const texture = new THREE.CanvasTexture(canvas);
@@ -192,11 +159,11 @@ function CustomTagMesh({ config }: { config: CustomTagConfig }) {
 
   useFrame((state) => {
     if (groupRef.current) {
-      groupRef.current.rotation.y = Math.sin(state.clock.getElapsedTime() * 0.7) * 0.22;
+      groupRef.current.rotation.y = Math.sin(state.clock.getElapsedTime() * 0.6) * 0.18;
     }
   });
 
-  const rimColor = config.rim === "gold" ? "#F7CF6B" : "#E3EAF2";
+  const rimColor = config.rim === "gold" ? "#F2C663" : "#DCE5EE";
   const bailY =
     config.shape === "heart"
       ? 0.68
@@ -207,9 +174,8 @@ function CustomTagMesh({ config }: { config: CustomTagConfig }) {
       : 0.88;
 
   return (
-    <Float speed={1.9} rotationIntensity={0.2} floatIntensity={0.35}>
+    <Float speed={1.7} rotationIntensity={0.16} floatIntensity={0.28}>
       <group ref={groupRef}>
-        {/* Metallic Jump Ring & Eyelet */}
         <mesh position={[0, bailY, 0]}>
           <torusGeometry args={[0.14, 0.036, 18, 42]} />
           <meshStandardMaterial color={rimColor} metalness={0.92} roughness={0.14} />
@@ -219,12 +185,10 @@ function CustomTagMesh({ config }: { config: CustomTagConfig }) {
           <meshStandardMaterial color={rimColor} metalness={0.92} roughness={0.14} />
         </mesh>
 
-        {/* Metallic Rim Halo */}
         <mesh geometry={rimGeo} position={[0, 0, -0.04]}>
           <meshStandardMaterial color={rimColor} metalness={0.9} roughness={0.16} />
         </mesh>
 
-        {/* Glossy Resin / Clay Core Body */}
         <mesh geometry={bodyGeo}>
           <meshPhysicalMaterial
             color={config.color.hex}
@@ -236,7 +200,6 @@ function CustomTagMesh({ config }: { config: CustomTagConfig }) {
           />
         </mesh>
 
-        {/* Extra Toe-Beans when Paw Shape is selected */}
         {config.shape === "paw" && (
           <>
             {[
@@ -258,7 +221,6 @@ function CustomTagMesh({ config }: { config: CustomTagConfig }) {
           </>
         )}
 
-        {/* Live Custom Pet Name Enamel Face */}
         <mesh
           geometry={plateGeo}
           position={[0, config.shape === "heart" ? 0.05 : -0.04, 0.185]}
@@ -271,17 +233,12 @@ function CustomTagMesh({ config }: { config: CustomTagConfig }) {
           />
         </mesh>
 
-        {/* Back Engraved Contact Preview */}
         <mesh
           geometry={plateGeo}
           position={[0, config.shape === "heart" ? 0.05 : -0.04, -0.185]}
           rotation={[0, Math.PI, 0]}
         >
-          <meshPhysicalMaterial
-            color={config.color.hex}
-            roughness={0.18}
-            clearcoat={0.95}
-          />
+          <meshPhysicalMaterial color={config.color.hex} roughness={0.18} clearcoat={0.95} />
         </mesh>
       </group>
     </Float>
@@ -292,11 +249,11 @@ interface PetNameTagStudioProps {
   onAddCustomTag: (config: CustomTagConfig) => void;
 }
 
-const SHAPES: { id: TagShape; label: string; emoji: string }[] = [
-  { id: "paw", label: "Paw", emoji: "🐾" },
-  { id: "heart", label: "Heart", emoji: "💖" },
-  { id: "bone", label: "Bone", emoji: "🦴" },
-  { id: "cloud", label: "Cloud", emoji: "☁️" },
+const SHAPES: { id: TagShape; label: string }[] = [
+  { id: "paw", label: "Paw" },
+  { id: "heart", label: "Heart" },
+  { id: "bone", label: "Bone" },
+  { id: "cloud", label: "Cloud" },
 ];
 
 export function PetNameTagStudio({ onAddCustomTag }: PetNameTagStudioProps) {
@@ -318,7 +275,7 @@ export function PetNameTagStudio({ onAddCustomTag }: PetNameTagStudioProps) {
   const handleAdd = () => {
     onAddCustomTag(currentConfig);
     setJustAdded(true);
-    window.setTimeout(() => setJustAdded(false), 1600);
+    window.setTimeout(() => setJustAdded(false), 1400);
   };
 
   return (
@@ -326,11 +283,11 @@ export function PetNameTagStudio({ onAddCustomTag }: PetNameTagStudioProps) {
       id="tag-studio"
       className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-16 sm:py-24"
     >
-      <div className="rounded-[2.8rem] clay-card p-6 sm:p-10 lg:p-12 overflow-hidden bg-gradient-to-br from-white via-[#FFF7FB] to-[#F7EEFF]">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-          {/* Left: Live Rotatable 3D Tag Canvas */}
+      <div className="rounded-3xl luxury-surface p-6 sm:p-10 lg:p-12">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+          {/* Left: Live 3D Tag Preview */}
           <div className="lg:col-span-6">
-            <div className="relative h-[360px] sm:h-[430px] rounded-[2.2rem] bg-[radial-gradient(circle_at_center,#FFFFFF_0%,#FFE7F3_55%,#EDE0FA_100%)] border-2 border-white shadow-inner overflow-hidden">
+            <div className="relative h-[360px] sm:h-[430px] rounded-2xl bg-[radial-gradient(circle_at_center,#FFFFFF_0%,#FBF1F6_62%,#F3EAFC_100%)] border border-[#6A329F]/10 overflow-hidden">
               <Canvas
                 dpr={[1, 2]}
                 camera={{ position: [0, 0.1, 3.6], fov: 40 }}
@@ -367,11 +324,11 @@ export function PetNameTagStudio({ onAddCustomTag }: PetNameTagStudioProps) {
                 <CustomTagMesh config={currentConfig} />
 
                 <Sparkles
-                  count={26}
+                  count={18}
                   scale={[3.2, 2.8, 2.4]}
-                  size={2.6}
-                  speed={0.4}
-                  color={rim === "gold" ? "#F7CF6B" : "#2E86DE"}
+                  size={2.2}
+                  speed={0.35}
+                  color={rim === "gold" ? "#F2C663" : "#2E86DE"}
                 />
 
                 <OrbitControls
@@ -382,55 +339,53 @@ export function PetNameTagStudio({ onAddCustomTag }: PetNameTagStudioProps) {
                 />
               </Canvas>
 
-              <div className="pointer-events-none absolute top-4 left-4 flex items-center gap-2">
-                <span className="px-3.5 py-1.5 rounded-full bg-white/90 text-xs font-bold text-[#6A329F] clay-pill">
-                  🔄 Drag to Rotate 360°
+              <div className="pointer-events-none absolute top-4 left-4">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/90 text-[11px] font-semibold text-[#6A329F] border border-[#6A329F]/10">
+                  <RotateCw className="w-3 h-3" />
+                  Drag to inspect 360°
                 </span>
               </div>
               <div className="pointer-events-none absolute bottom-4 right-4">
-                <span className="px-3.5 py-1.5 rounded-full bg-[#2E86DE] text-white text-xs font-bold shadow">
-                  {species === "dog" ? "🐶 Dog Edition" : "🐱 Cat Edition"}
+                <span className="px-3 py-1 rounded-full bg-[#2E86DE] text-white text-[11px] font-semibold">
+                  {species === "dog" ? "Dog Edition" : "Cat Edition"}
                 </span>
               </div>
             </div>
           </div>
 
-          {/* Right: Interactive Customizer Controls */}
+          {/* Right: Configurator */}
           <div className="lg:col-span-6 space-y-6">
             <div>
-              <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#EADCF8] text-[#6A329F] text-xs font-extrabold uppercase tracking-wider mb-3">
-                <SparklesIcon className="w-3.5 h-3.5" />
-                Live 3D Pet Name Tag Studio
-              </span>
-              <h2 className="font-display text-3xl sm:text-4xl font-bold text-[#6A329F] leading-tight">
-                Design Your Pet&apos;s{" "}
-                <span className="text-[#FF7EB9]">Dream Tag</span> in 3D
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#FF7EB9] mb-2">
+                Live 3D Customizer
+              </p>
+              <h2 className="font-display text-3xl sm:text-4xl font-semibold text-[#6A329F] leading-tight">
+                Pet Name Tag Studio
               </h2>
-              <p className="mt-2 text-[#5E4278] text-sm sm:text-base">
-                Type their name, pick a claymorphic silhouette, and watch your custom
-                handmade tag update live with {rim === "gold" ? "24k gold" : "sterling silver"} rim shine.
+              <p className="mt-2 text-sm sm:text-base text-[#6C5782]">
+                Type your pet&apos;s name, choose a sculpted silhouette, and preview your custom
+                enamel tag with {rim === "gold" ? "24k gold" : "sterling silver"} trim in real time.
               </p>
             </div>
 
-            {/* 1. Pet Name + Species */}
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
               <div className="sm:col-span-7">
-                <label className="block text-xs font-bold uppercase tracking-wider text-[#6A329F] mb-1.5">
-                  Pet&apos;s Name (Max 12 chars)
+                <label className="block text-xs font-semibold text-[#29173B] mb-1.5">
+                  Pet Name (Max 12 characters)
                 </label>
                 <input
                   type="text"
                   maxLength={12}
                   value={petName}
                   onChange={(e) => setPetName(e.target.value)}
-                  placeholder="e.g. DAISY"
-                  className="w-full px-4 py-3 rounded-2xl bg-white border-2 border-[#FF7EB9]/35 focus:border-[#6A329F] focus:outline-none font-display text-lg font-bold text-[#6A329F] shadow-inner"
+                  placeholder="DAISY"
+                  className="w-full px-4 py-2.5 rounded-xl bg-[#FFF6FA] border border-[#6A329F]/20 focus:border-[#6A329F] focus:outline-none font-display text-base font-semibold text-[#6A329F]"
                 />
               </div>
 
               <div className="sm:col-span-5">
-                <label className="block text-xs font-bold uppercase tracking-wider text-[#6A329F] mb-1.5">
-                  Pet Companion
+                <label className="block text-xs font-semibold text-[#29173B] mb-1.5">
+                  Companion Type
                 </label>
                 <div className="grid grid-cols-2 gap-2">
                   {(["dog", "cat"] as PetSpecies[]).map((sp) => (
@@ -438,48 +393,45 @@ export function PetNameTagStudio({ onAddCustomTag }: PetNameTagStudioProps) {
                       key={sp}
                       type="button"
                       onClick={() => setSpecies(sp)}
-                      className={`py-3 rounded-2xl font-display font-semibold text-sm cursor-pointer transition-all ${
+                      className={`py-2.5 rounded-xl font-display font-semibold text-xs cursor-pointer border transition-colors ${
                         species === sp
-                          ? "bg-[#2E86DE] text-white shadow-md scale-[1.02]"
-                          : "bg-white text-[#6A329F] border border-[#6A329F]/15 hover:bg-[#FFF0F7]"
+                          ? "bg-[#6A329F] text-white border-[#6A329F]"
+                          : "bg-white text-[#29173B] border-[#6A329F]/15 hover:border-[#6A329F]/40"
                       }`}
                     >
-                      {sp === "dog" ? "🐶 Dog" : "🐱 Cat"}
+                      {sp === "dog" ? "Dog" : "Cat"}
                     </button>
                   ))}
                 </div>
               </div>
             </div>
 
-            {/* 2. Shape Picker */}
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-[#6A329F] mb-2">
-                Tag Shape
+              <label className="block text-xs font-semibold text-[#29173B] mb-2">
+                Tag Silhouette
               </label>
-              <div className="grid grid-cols-4 gap-2.5">
+              <div className="grid grid-cols-4 gap-2">
                 {SHAPES.map((s) => (
                   <button
                     key={s.id}
                     type="button"
                     onClick={() => setShape(s.id)}
-                    className={`py-2.5 px-2 rounded-2xl font-display font-semibold text-sm cursor-pointer transition-all flex flex-col items-center gap-0.5 ${
+                    className={`py-2.5 rounded-xl font-display font-semibold text-xs cursor-pointer border transition-colors ${
                       shape === s.id
-                        ? "clay-btn-lavender scale-[1.03]"
-                        : "bg-white text-[#6A329F] border border-[#6A329F]/15 hover:border-[#FF7EB9]"
+                        ? "bg-[#6A329F] text-white border-[#6A329F]"
+                        : "bg-white text-[#29173B] border-[#6A329F]/15 hover:border-[#6A329F]/40"
                     }`}
                   >
-                    <span className="text-lg">{s.emoji}</span>
-                    <span>{s.label}</span>
+                    {s.label}
                   </button>
                 ))}
               </div>
             </div>
 
-            {/* 3. Pastel Color + Rim Finish */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-[#6A329F] mb-2">
-                  Pastel Glaze ({color.name})
+                <label className="block text-xs font-semibold text-[#29173B] mb-2">
+                  Glaze Color: <span className="text-[#6A329F]">{color.name}</span>
                 </label>
                 <div className="flex items-center gap-2.5">
                   {TAG_COLORS.map((c) => (
@@ -489,9 +441,9 @@ export function PetNameTagStudio({ onAddCustomTag }: PetNameTagStudioProps) {
                       aria-label={c.name}
                       onClick={() => setColor(c)}
                       style={{ backgroundColor: c.hex }}
-                      className={`w-9 h-9 rounded-full cursor-pointer transition-transform border-2 border-white shadow-md ${
+                      className={`w-8 h-8 rounded-full cursor-pointer border border-black/10 transition-transform ${
                         color.id === c.id
-                          ? "ring-3 ring-[#6A329F] scale-115"
+                          ? "ring-2 ring-offset-2 ring-[#6A329F] scale-110"
                           : "hover:scale-105"
                       }`}
                     />
@@ -500,8 +452,8 @@ export function PetNameTagStudio({ onAddCustomTag }: PetNameTagStudioProps) {
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-[#6A329F] mb-2">
-                  Metallic Rim Lighting
+                <label className="block text-xs font-semibold text-[#29173B] mb-2">
+                  Rim Metal Finish
                 </label>
                 <div className="grid grid-cols-2 gap-2">
                   {(["gold", "silver"] as RimFinish[]).map((finish) => (
@@ -509,33 +461,32 @@ export function PetNameTagStudio({ onAddCustomTag }: PetNameTagStudioProps) {
                       key={finish}
                       type="button"
                       onClick={() => setRim(finish)}
-                      className={`py-2 px-3 rounded-xl font-display font-semibold text-xs uppercase tracking-wider cursor-pointer transition-all ${
+                      className={`py-2 px-3 rounded-xl font-display font-semibold text-xs cursor-pointer border transition-colors ${
                         rim === finish
-                          ? "bg-[#6A329F] text-white shadow"
-                          : "bg-white text-[#6A329F] border border-[#6A329F]/20"
+                          ? "bg-[#6A329F] text-white border-[#6A329F]"
+                          : "bg-white text-[#29173B] border-[#6A329F]/15"
                       }`}
                     >
-                      {finish === "gold" ? "✨ 24k Gold" : "💎 Silver"}
+                      {finish === "gold" ? "24k Gold" : "Sterling Silver"}
                     </button>
                   ))}
                 </div>
               </div>
             </div>
 
-            {/* 4. One-Click Add Custom Tag to Basket */}
             <div className="pt-2 flex flex-wrap items-center gap-4">
               <ClayButton variant="pink" size="lg" onClick={handleAdd} className="w-full sm:w-auto">
                 {justAdded ? (
                   <>
-                    <Check className="w-5 h-5" />
-                    Added &quot;{currentConfig.petName}&quot; Tag!
+                    <Check className="w-4 h-4" />
+                    Added &quot;{currentConfig.petName}&quot; Tag
                   </>
                 ) : (
-                  <>🐾 Add Custom Tag to Basket — $24</>
+                  <>Add Custom Tag to Basket — $24</>
                 )}
               </ClayButton>
-              <span className="text-xs font-bold text-[#6A329F]/80">
-                Includes free split ring &amp; velvet pouch ✨
+              <span className="text-xs text-[#6C5782]">
+                Includes stainless split ring and velvet pouch
               </span>
             </div>
           </div>

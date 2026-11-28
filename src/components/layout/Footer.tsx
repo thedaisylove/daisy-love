@@ -1,53 +1,138 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
+import { Check } from "lucide-react";
+import { CategoryId } from "@/types/shop";
 
-export function Footer() {
+interface FooterProps {
+  onSelectCategory: (cat: CategoryId) => void;
+}
+
+export function Footer({ onSelectCategory }: FooterProps) {
+  const [email, setEmail] = useState("");
+  const [subscribed, setSubscribed] = useState(false);
+
+  const handleSubscribe = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email.trim()) return;
+    setSubscribed(true);
+    setEmail("");
+  };
+
   return (
-    <footer className="relative z-10 mt-12 border-t-2 border-white bg-gradient-to-b from-[#FFF6FA] to-[#F3E7FF]">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-center">
-          <div className="flex items-center gap-4">
-            <div className="w-16 h-16 rounded-3xl clay-card p-1.5 shrink-0">
+    <footer className="relative z-10 border-t border-[#6A329F]/10 bg-white">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-14">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-10">
+          {/* Brand */}
+          <div className="md:col-span-4 space-y-4">
+            <div className="flex items-center gap-3">
               <img
                 src="/logo.png"
                 alt="Made by Daisy's Love"
-                className="w-full h-full object-cover rounded-2xl"
+                className="w-12 h-12 rounded-2xl object-cover border border-[#6A329F]/15"
               />
+              <div>
+                <h3 className="font-display text-lg font-semibold text-[#6A329F]">
+                  Made by Daisy&apos;s Love
+                </h3>
+                <p className="text-xs text-[#6C5782]">Pet Accessories &amp; Handmade Gifts</p>
+              </div>
             </div>
-            <div>
-              <h3 className="font-display text-xl font-bold text-[#6A329F]">
-                Made by Daisy&apos;s Love
-              </h3>
-              <p className="text-xs font-semibold text-[#5D4378] mt-1">
-                Kawaii Luxury Pet Accessories, 3D Name Tags &amp; Keepsake Gift Boxes.
-              </p>
-            </div>
-          </div>
-
-          <div className="text-sm text-[#5D4378] space-y-1 md:text-center">
-            <p className="font-display font-bold text-[#6A329F]">
-              Crafted in Small Batches with Love 🐾
-            </p>
-            <p className="text-xs">
-              Free luxury gingham gift-wrapping on orders over $65 • COD, Bank Transfer &amp; WhatsApp Ordering
+            <p className="text-sm text-[#6C5782] leading-relaxed max-w-sm">
+              Small-batch tailored collars, resin and brass pet tags, hand-painted paw portraits,
+              and keepsake gift boxes crafted for cherished companions.
             </p>
           </div>
 
-          <div className="flex md:justify-end gap-3 flex-wrap">
-            <a
-              href="#tag-studio"
-              className="px-4 py-2 rounded-full bg-white text-[#6A329F] text-xs font-bold clay-pill hover:text-[#FF7EB9]"
-            >
-              3D Name Tag Studio
-            </a>
-            <a
-              href="#categories-section"
-              className="px-4 py-2 rounded-full bg-white text-[#6A329F] text-xs font-bold clay-pill hover:text-[#FF7EB9]"
-            >
-              Browse All 12 Categories
-            </a>
+          {/* Collections */}
+          <div className="md:col-span-2 space-y-3">
+            <h4 className="font-display text-sm font-semibold text-[#29173B]">
+              Collections
+            </h4>
+            <ul className="space-y-2 text-xs text-[#6C5782]">
+              {[
+                { id: "color-collars-bows", label: "Collars & Bows" },
+                { id: "handmade-name-tags", label: "Handmade Name Tags" },
+                { id: "handmade-dog-name-tags", label: "Dog Name Tags" },
+                { id: "paw-charms", label: "Paw Charms" },
+                { id: "pet-toys", label: "Handmade Soft Toys" },
+              ].map((link) => (
+                <li key={link.id}>
+                  <a
+                    href="#categories-section"
+                    onClick={() => onSelectCategory(link.id as CategoryId)}
+                    className="hover:text-[#6A329F] transition-colors"
+                  >
+                    {link.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
           </div>
+
+          {/* Gifts & Keepsakes */}
+          <div className="md:col-span-2 space-y-3">
+            <h4 className="font-display text-sm font-semibold text-[#29173B]">
+              Gifts &amp; Art
+            </h4>
+            <ul className="space-y-2 text-xs text-[#6C5782]">
+              {[
+                { id: "birthday-boxes", label: "Birthday Boxes" },
+                { id: "welcome-pet-boxes", label: "Welcome Pet Boxes" },
+                { id: "surprise-boxes", label: "Surprise Boxes" },
+                { id: "wall-hangings-paw-paintings", label: "Paw Paintings" },
+                { id: "pet-photo-frames", label: "Photo Frames & Cards" },
+              ].map((link) => (
+                <li key={link.id}>
+                  <a
+                    href="#categories-section"
+                    onClick={() => onSelectCategory(link.id as CategoryId)}
+                    className="hover:text-[#6A329F] transition-colors"
+                  >
+                    {link.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* Studio Dispatch */}
+          <div className="md:col-span-4 space-y-3">
+            <h4 className="font-display text-sm font-semibold text-[#29173B]">
+              Small-Batch Studio Drops
+            </h4>
+            <p className="text-xs text-[#6C5782]">
+              Receive early access to seasonal gingham fabrics and limited-run gift trunks.
+            </p>
+            {subscribed ? (
+              <div className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#F3EAFC] text-[#6A329F] text-xs font-semibold">
+                <Check className="w-4 h-4" />
+                Subscribed to Daisy&apos;s Love studio notes
+              </div>
+            ) : (
+              <form onSubmit={handleSubscribe} className="flex gap-2">
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="Email address"
+                  className="flex-1 px-4 py-2.5 rounded-full bg-[#FFF6FA] border border-[#6A329F]/15 text-xs focus:outline-none focus:border-[#6A329F]"
+                />
+                <button
+                  type="submit"
+                  className="clay-btn-lavender px-5 py-2.5 rounded-full font-display text-xs font-semibold cursor-pointer"
+                >
+                  Join
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+
+        <div className="mt-12 pt-6 border-t border-[#6A329F]/10 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#6C5782]">
+          <p>© {new Date().getFullYear()} Made by Daisy&apos;s Love. Crafted with care for pets.</p>
+          <p>Cash on Delivery • Bank Transfer • WhatsApp Concierge</p>
         </div>
       </div>
     </footer>
