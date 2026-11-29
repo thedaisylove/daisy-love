@@ -29,7 +29,7 @@ export function Footer({ onSelectCategory }: FooterProps) {
               <img
                 src="/logo.png"
                 alt="Made by Daisy's Love"
-                className="w-12 h-12 rounded-2xl object-cover border border-[#6A329F]/15"
+                className="w-14 h-14 rounded-full object-cover border border-[#FF7EB9]/30 shadow-sm bg-white"
               />
               <div>
                 <h3 className="font-display text-lg font-semibold text-[#6A329F]">

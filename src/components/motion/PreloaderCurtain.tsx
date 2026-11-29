@@ -31,11 +31,11 @@ export function PreloaderCurtain() {
             transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
             className="flex flex-col items-center"
           >
-            <div className="w-24 h-24 rounded-3xl overflow-hidden luxury-surface p-1.5 mb-5">
+            <div className="w-28 h-28 rounded-full overflow-hidden luxury-surface p-1 mb-5 bg-white">
               <img
                 src="/logo.png"
                 alt="Made by Daisy's Love"
-                className="w-full h-full object-cover rounded-[1.15rem]"
+                className="w-full h-full object-cover rounded-full"
               />
             </div>
 

@@ -24,7 +24,7 @@ export function Navbar({ cartCount, wishlistCount, onOpenBasket }: NavbarProps) 
             <img
               src="/logo.png"
               alt="Made by Daisy's Love"
-              className="w-10 h-10 rounded-xl object-cover border border-[#6A329F]/15"
+              className="w-11 h-11 rounded-full object-cover border border-[#FF7EB9]/30 shadow-sm bg-white"
             />
             <div className="leading-tight">
               <span className="block font-display text-base sm:text-lg font-semibold text-[#6A329F]">
