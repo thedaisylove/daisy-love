@@ -2,7 +2,6 @@
 
 import React, { useState } from "react";
 import dynamic from "next/dynamic";
-import { motion } from "framer-motion";
 import { ArrowRight, Box, Check, ShieldCheck, Sparkles } from "lucide-react";
 import { CATEGORIES } from "@/data/products";
 import { CartItem, CategoryId, CustomTagConfig, Product } from "@/types/shop";
@@ -13,22 +12,10 @@ import { MarqueeRibbon } from "@/components/motion/MarqueeRibbon";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { KineticHeading } from "@/components/ui/KineticHeading";
-import { ClayButton } from "@/components/ui/ClayButton";
+import { ScrollCinemaHero } from "@/components/hero/ScrollCinemaHero";
 import { CatalogSection } from "@/components/shop/CatalogSection";
 import { ProductModal } from "@/components/shop/ProductModal";
 import { BasketDrawer } from "@/components/shop/BasketDrawer";
-
-const HeroStage3D = dynamic(
-  () => import("@/components/three/HeroStage3D").then((m) => m.HeroStage3D),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="w-full h-full min-h-[380px] bg-[#FDF4F8] flex items-center justify-center font-display text-sm text-[#6A329F]">
-        Loading interactive 3D charm...
-      </div>
-    ),
-  }
-);
 
 const PetNameTagStudio = dynamic(
   () => import("@/components/three/PetNameTagStudio").then((m) => m.PetNameTagStudio),
@@ -77,7 +64,6 @@ const SPOTLIGHT_COLLECTIONS: {
 ];
 
 export default function HomePage() {
-  const [heroMode, setHeroMode] = useState<"editorial" | "3d">("editorial");
   const [selectedCategory, setSelectedCategory] = useState<CategoryId>("all");
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
   const [wishlistIds, setWishlistIds] = useState<string[]>(["dl-collar-01"]);
@@ -219,114 +205,8 @@ export default function HomePage() {
           onOpenBasket={() => setBasketOpen(true)}
         />
 
-        {/* EDITORIAL SPLIT HERO */}
-        <section
-          id="hero-stage-trigger"
-          className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-10 sm:pt-14 pb-16 sm:pb-20"
-        >
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-            {/* Hero Copy */}
-            <div className="lg:col-span-6 space-y-6">
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#FF7EB9]">
-                Artisan Pet Boutique • Small-Batch Studio
-              </p>
-
-              <KineticHeading
-                as="h1"
-                text="Handcrafted Luxury for Beloved Pets"
-                highlightWord="Luxury"
-                className="text-4xl sm:text-5xl lg:text-6xl font-semibold text-[#6A329F]"
-              />
-
-              <p className="text-base sm:text-lg text-[#6C5782] leading-relaxed max-w-xl">
-                Tailored gingham bow collars, custom 3D resin and brass pet tags, painted
-                paw portraits, and ribbon-wrapped celebration boxes made with care in our
-                studio.
-              </p>
-
-              <div className="flex flex-wrap items-center gap-3.5 pt-1">
-                <a href="#categories-section">
-                  <ClayButton variant="pink" size="lg">
-                    Shop All 12 Collections
-                    <ArrowRight className="w-4 h-4" />
-                  </ClayButton>
-                </a>
-                <a href="#tag-studio">
-                  <ClayButton variant="cream" size="lg">
-                    Customize 3D Pet Tag
-                  </ClayButton>
-                </a>
-              </div>
-
-              <div className="pt-4 grid grid-cols-3 gap-4 border-t border-[#6A329F]/10 max-w-lg">
-                <div>
-                  <p className="font-display text-lg font-semibold text-[#6A329F] tabular-nums">
-                    12
-                  </p>
-                  <p className="text-xs text-[#6C5782]">Curated categories</p>
-                </div>
-                <div>
-                  <p className="font-display text-lg font-semibold text-[#6A329F] tabular-nums">
-                    $65+
-                  </p>
-                  <p className="text-xs text-[#6C5782]">Free gingham gift wrap</p>
-                </div>
-                <div>
-                  <p className="font-display text-lg font-semibold text-[#6A329F]">
-                    2–4 Days
-                  </p>
-                  <p className="text-xs text-[#6C5782]">Made to order</p>
-                </div>
-              </div>
-            </div>
-
-            {/* Hero Visual: Campaign Studio Photo + Interactive 3D Stage Toggle */}
-            <div className="lg:col-span-6">
-              <div className="relative rounded-3xl overflow-hidden luxury-surface aspect-[4/3] sm:aspect-[16/12]">
-                {heroMode === "editorial" ? (
-                  <motion.img
-                    key="hero-editorial"
-                    initial={{ opacity: 0.4, scale: 1.02 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={{ duration: 0.5 }}
-                    src="/products/hero-campaign.jpg"
-                    alt="Made by Daisy's Love puppy wearing lavender gingham bow collar beside pastel gift box"
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <HeroStage3D />
-                )}
-
-                {/* Segmented Mode Switcher */}
-                <div className="absolute top-4 right-4 z-20 inline-flex p-1 rounded-full bg-white/92 backdrop-blur-md border border-[#6A329F]/15 shadow-sm">
-                  <button
-                    type="button"
-                    onClick={() => setHeroMode("editorial")}
-                    className={`px-3.5 py-1.5 rounded-full text-xs font-semibold cursor-pointer transition-colors ${
-                      heroMode === "editorial"
-                        ? "bg-[#6A329F] text-white"
-                        : "text-[#6C5782] hover:text-[#6A329F]"
-                    }`}
-                  >
-                    Editorial Photo
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setHeroMode("3d")}
-                    className={`px-3.5 py-1.5 rounded-full text-xs font-semibold cursor-pointer transition-colors inline-flex items-center gap-1 ${
-                      heroMode === "3d"
-                        ? "bg-[#FF7EB9] text-white"
-                        : "text-[#6C5782] hover:text-[#6A329F]"
-                    }`}
-                  >
-                    <Sparkles className="w-3 h-3" />
-                    3D Charm View
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
+        {/* SCROLL-CONTROLLED VIDEO HERO WITH APPEARING TITLES */}
+        <ScrollCinemaHero />
 
         {/* MARQUEE DIVIDER */}
         <MarqueeRibbon variant="lavender" />
