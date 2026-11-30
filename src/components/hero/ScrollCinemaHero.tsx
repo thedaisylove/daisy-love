@@ -21,11 +21,11 @@ const HeroStage3D = dynamic(
   }
 );
 
-const TOTAL_FRAMES = 94;
+const TOTAL_FRAMES = 100;
 
 function getFramePath(index: number) {
   const num = String(Math.min(TOTAL_FRAMES, Math.max(1, index + 1))).padStart(3, "0");
-  return `/media/hero-frames/frame-${num}.webp`;
+  return `/media/hero-frames/frame-${num}.jpg`;
 }
 
 function drawCoverImage(
@@ -56,10 +56,10 @@ function drawCoverImage(
 }
 
 const CHAPTERS = [
-  { label: "The Cottage", range: [0, 0.25] },
-  { label: "Step Inside", range: [0.25, 0.52] },
-  { label: "Boutique Magic", range: [0.52, 0.78] },
-  { label: "Crafted for You", range: [0.78, 1] },
+  { label: "The Cottage" },
+  { label: "Step Inside" },
+  { label: "Boutique Magic" },
+  { label: "Crafted for You" },
 ];
 
 export function ScrollCinemaHero() {
@@ -88,17 +88,23 @@ export function ScrollCinemaHero() {
       const clamped = Math.min(TOTAL_FRAMES - 1, Math.max(0, Math.round(frameIndex)));
       currentFrameRef.current = clamped;
 
-      // Find exact loaded frame or nearest earlier loaded frame for zero flicker
+      // Pick exact loaded frame or nearest loaded frame (forward/backward) for zero blank frames
       let img = imagesRef.current[clamped];
       if (!img || !img.complete || img.naturalWidth === 0) {
-        for (let i = clamped; i >= 0; i--) {
-          const candidate = imagesRef.current[i];
-          if (candidate && candidate.complete && candidate.naturalWidth > 0) {
-            img = candidate;
+        for (let offset = 1; offset < TOTAL_FRAMES; offset++) {
+          const prev = clamped - offset >= 0 ? imagesRef.current[clamped - offset] : null;
+          if (prev && prev.complete && prev.naturalWidth > 0) {
+            img = prev;
+            break;
+          }
+          const next = clamped + offset < TOTAL_FRAMES ? imagesRef.current[clamped + offset] : null;
+          if (next && next.complete && next.naturalWidth > 0) {
+            img = next;
             break;
           }
         }
       }
+
       if (img && img.complete && img.naturalWidth > 0) {
         drawCoverImage(ctx, img, canvas.width, canvas.height);
       }
@@ -116,7 +122,7 @@ export function ScrollCinemaHero() {
     resizeCanvas();
     window.addEventListener("resize", resizeCanvas);
 
-    // Priority load frame 1 immediately, then progressively load remaining frames
+    // 1. Load frame 0 immediately for instant hero paint
     const firstImg = new Image();
     firstImg.src = getFramePath(0);
     firstImg.onload = () => {
@@ -124,24 +130,33 @@ export function ScrollCinemaHero() {
       renderFrame(0);
     };
 
+    // 2. Priority-order remaining frames: load every 5th keyframe first, then fill all in-betweens
     let cancelled = false;
-    const loadRest = () => {
-      for (let i = 1; i < TOTAL_FRAMES; i++) {
-        const img = new Image();
-        img.src = getFramePath(i);
-        img.onload = () => {
-          if (cancelled) return;
-          imagesRef.current[i] = img;
-          setLoadedCount((prev) => prev + 1);
-          if (currentFrameRef.current === i) {
-            renderFrame(i);
-          }
-        };
-      }
-    };
-    const preloadTimer = window.setTimeout(loadRest, 120);
+    const loadOrder: number[] = [];
+    for (let i = 1; i < TOTAL_FRAMES; i += 5) loadOrder.push(i);
+    for (let i = 1; i < TOTAL_FRAMES; i++) {
+      if (i % 5 !== 1) loadOrder.push(i);
+    }
 
-    // GSAP ScrollTrigger choreography for video scrubbing + 4 title beats
+    const loadSingle = (idx: number) => {
+      if (cancelled) return;
+      const img = new Image();
+      img.src = getFramePath(idx);
+      img.onload = () => {
+        if (cancelled) return;
+        imagesRef.current[idx] = img;
+        setLoadedCount((prev) => prev + 1);
+        if (Math.abs(currentFrameRef.current - idx) <= 2) {
+          renderFrame(currentFrameRef.current);
+        }
+      };
+    };
+
+    const preloadTimer = window.setTimeout(() => {
+      loadOrder.forEach((idx) => loadSingle(idx));
+    }, 60);
+
+    // 3. GSAP ScrollTrigger choreography for 100-frame sequence + 4 appearing titles
     const state = { frame: 0 };
 
     const scrollCtx = gsap.context(() => {
@@ -150,7 +165,7 @@ export function ScrollCinemaHero() {
           trigger: sectionRef.current,
           start: "top top",
           end: "bottom bottom",
-          scrub: 0.45,
+          scrub: 0.4,
           onUpdate: (self) => {
             const p = self.progress;
             if (progressBarRef.current) {
@@ -162,7 +177,6 @@ export function ScrollCinemaHero() {
         },
       });
 
-      // Scrub video frames 0 -> 93 across entire timeline (duration 100 units)
       tl.to(
         state,
         {
@@ -174,17 +188,15 @@ export function ScrollCinemaHero() {
         0
       );
 
-      // Beat 1: Visible at start (0..22), fades upward cleanly
       if (beat1Ref.current) {
         tl.fromTo(
           beat1Ref.current,
           { opacity: 1, y: 0 },
           { opacity: 0, y: -36, duration: 14, ease: "power2.in" },
-          14
+          13
         );
       }
 
-      // Beat 2: Appears 25..50 as kitten & puppy hop through cottage door
       if (beat2Ref.current) {
         tl.fromTo(
           beat2Ref.current,
@@ -198,7 +210,6 @@ export function ScrollCinemaHero() {
         );
       }
 
-      // Beat 3: Appears 53..77 as golden sparkles reveal charms & gift boxes
       if (beat3Ref.current) {
         tl.fromTo(
           beat3Ref.current,
@@ -212,7 +223,6 @@ export function ScrollCinemaHero() {
         );
       }
 
-      // Beat 4: Final Hero CTA appears 78..100 as kitten & puppy smile at camera
       if (beat4Ref.current) {
         tl.fromTo(
           beat4Ref.current,
@@ -239,10 +249,9 @@ export function ScrollCinemaHero() {
       id="hero-stage-trigger"
       className="relative w-full h-[320vh] bg-[#FFF6FA]"
     >
-      {/* Sticky Full-Viewport Stage */}
       <div className="sticky top-[96px] h-[calc(100vh-96px)] w-full px-3 sm:px-6 pb-4 pt-2">
         <div className="relative w-full h-full rounded-[2rem] overflow-hidden luxury-surface bg-[#29173B]">
-          {/* Mode Switcher: Scroll Cinema vs Interactive 3D Charm */}
+          {/* Mode Switcher */}
           <div className="absolute top-4 right-4 z-30 inline-flex p-1 rounded-full bg-white/92 backdrop-blur-md border border-[#6A329F]/15 shadow-md">
             <button
               type="button"
@@ -274,28 +283,23 @@ export function ScrollCinemaHero() {
             <HeroStage3D />
           ) : (
             <>
-              {/* 60fps Scroll-Scrubbed Canvas */}
-              <canvas
-                ref={canvasRef}
-                className="absolute inset-0 w-full h-full block"
-              />
+              <canvas ref={canvasRef} className="absolute inset-0 w-full h-full block" />
 
-              {/* Subtle Editorial Scrims for Legible Typography without Hiding Pets */}
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#29173B]/55 via-transparent to-[#29173B]/65" />
 
-              {/* Top-Left Brand Story Pill */}
+              {/* Top-Left Pill */}
               <div className="absolute top-4 left-4 sm:top-6 sm:left-6 z-20 flex items-center gap-2.5">
                 <span className="px-3.5 py-1.5 rounded-full bg-white/92 backdrop-blur-md text-xs font-semibold text-[#6A329F] shadow-sm">
                   Made by Daisy&apos;s Love • Boutique Film
                 </span>
                 {preloadPct < 100 && (
                   <span className="hidden sm:inline-block px-2.5 py-1 rounded-full bg-black/35 backdrop-blur-md text-[11px] font-medium text-white/90 tabular-nums">
-                    Buffering {preloadPct}%
+                    Loading frames {preloadPct}%
                   </span>
                 )}
               </div>
 
-              {/* SCROLL TITLE BEAT 1 (Start: 0% -> 25%) */}
+              {/* SCROLL TITLE BEAT 1 (0% -> 25%) */}
               <div
                 ref={beat1Ref}
                 className="pointer-events-none absolute inset-x-0 top-16 sm:top-20 z-20 px-6 sm:px-12 text-center"
@@ -339,7 +343,7 @@ export function ScrollCinemaHero() {
                 </h2>
               </div>
 
-              {/* SCROLL TITLE BEAT 4 (78% -> 100%: Final CTA) */}
+              {/* SCROLL TITLE BEAT 4 (78% -> 100%) */}
               <div
                 ref={beat4Ref}
                 style={{ opacity: 0 }}

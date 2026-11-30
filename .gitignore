@@ -39,6 +39,9 @@ yarn-error.log*
 .wrangler/
 .dev.vars*
 
+# raw source frames folder
+/new/
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts
