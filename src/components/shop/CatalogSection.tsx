@@ -3,12 +3,13 @@
 import React, { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Search, SlidersHorizontal } from "lucide-react";
-import { CATEGORIES, PRODUCTS } from "@/data/products";
+import { CATEGORIES } from "@/data/products";
 import { CategoryId, Product } from "@/types/shop";
 import { KineticHeading } from "@/components/ui/KineticHeading";
 import { ProductCard } from "./ProductCard";
 
 interface CatalogSectionProps {
+  products: Product[];
   selectedCategory: CategoryId;
   onSelectCategory: (cat: CategoryId) => void;
   wishlistIds: string[];
@@ -23,6 +24,7 @@ interface CatalogSectionProps {
 type SortOption = "featured" | "price-asc" | "price-desc" | "rating";
 
 export function CatalogSection({
+  products,
   selectedCategory,
   onSelectCategory,
   wishlistIds,
@@ -48,7 +50,7 @@ export function CatalogSection({
   }, []);
 
   const filteredProducts = useMemo(() => {
-    const base = PRODUCTS.filter((p) => {
+    const base = products.filter((p) => {
       const catMatch = selectedCategory === "all" || p.category === selectedCategory;
       const petMatch =
         petFilter === "all" || p.petFor === "all" || p.petFor === petFilter;
@@ -71,7 +73,7 @@ export function CatalogSection({
       return [...base].sort((a, b) => b.rating - a.rating);
     }
     return base;
-  }, [selectedCategory, petFilter, query, sortBy, categoryLabelMap]);
+  }, [products, selectedCategory, petFilter, query, sortBy, categoryLabelMap]);
 
   return (
     <section

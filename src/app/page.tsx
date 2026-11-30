@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { ArrowRight, Box, Check, ShieldCheck, Sparkles } from "lucide-react";
-import { CATEGORIES } from "@/data/products";
+import { CATEGORIES, PRODUCTS } from "@/data/products";
+import { fetchStoreProducts } from "@/lib/products-service";
 import { CartItem, CategoryId, CustomTagConfig, Product } from "@/types/shop";
 import { SmoothScrollProvider } from "@/components/motion/SmoothScrollProvider";
 import { PreloaderCurtain } from "@/components/motion/PreloaderCurtain";
@@ -64,10 +65,17 @@ const SPOTLIGHT_COLLECTIONS: {
 ];
 
 export default function HomePage() {
+  const [products, setProducts] = useState<Product[]>(PRODUCTS);
   const [selectedCategory, setSelectedCategory] = useState<CategoryId>("all");
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
   const [wishlistIds, setWishlistIds] = useState<string[]>(["dl-collar-01"]);
   const [basketOpen, setBasketOpen] = useState(false);
+
+  useEffect(() => {
+    fetchStoreProducts().then((liveProducts) => {
+      setProducts(liveProducts);
+    });
+  }, []);
 
   const [cart, setCart] = useState<CartItem[]>([
     {
@@ -269,6 +277,7 @@ export default function HomePage() {
 
         {/* ALL 12 CATEGORIES CATALOG */}
         <CatalogSection
+          products={products}
           selectedCategory={selectedCategory}
           onSelectCategory={setSelectedCategory}
           wishlistIds={wishlistIds}

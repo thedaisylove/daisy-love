@@ -146,7 +146,12 @@ export function Footer({ onSelectCategory }: FooterProps) {
 
         <div className="mt-12 pt-6 border-t border-[#6A329F]/10 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#6C5782]">
           <p>© {new Date().getFullYear()} Made by Daisy&apos;s Love. Crafted with care for pets.</p>
-          <p>Cash on Delivery • Bank Transfer • WhatsApp Concierge</p>
+          <div className="flex items-center gap-4">
+            <span>Cash on Delivery • Bank Transfer • WhatsApp Concierge</span>
+            <a href="/admin" className="font-semibold text-[#6A329F] hover:text-[#FF7EB9]">
+              Admin Panel
+            </a>
+          </div>
         </div>
       </div>
     </footer>
