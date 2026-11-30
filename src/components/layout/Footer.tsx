@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { Check } from "lucide-react";
 import { CategoryId } from "@/types/shop";
+import { supabase } from "@/lib/supabase";
 
 interface FooterProps {
   onSelectCategory: (cat: CategoryId) => void;
@@ -11,12 +12,25 @@ interface FooterProps {
 export function Footer({ onSelectCategory }: FooterProps) {
   const [email, setEmail] = useState("");
   const [subscribed, setSubscribed] = useState(false);
+  const [subscribing, setSubscribing] = useState(false);
 
-  const handleSubscribe = (e: React.FormEvent) => {
+  const handleSubscribe = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email.trim()) return;
-    setSubscribed(true);
-    setEmail("");
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail || subscribing) return;
+    setSubscribing(true);
+    try {
+      const { error } = await supabase
+        .from("newsletter_subscribers")
+        .insert({ email: cleanEmail });
+      // Treat unique violation (23505) gracefully as already subscribed
+      if (!error || error.code === "23505") {
+        setSubscribed(true);
+        setEmail("");
+      }
+    } finally {
+      setSubscribing(false);
+    }
   };
 
   return (

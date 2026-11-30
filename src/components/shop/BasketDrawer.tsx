@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { CartItem } from "@/types/shop";
 import { ClayButton } from "@/components/ui/ClayButton";
+import { supabase } from "@/lib/supabase";
 
 interface BasketDrawerProps {
   open: boolean;
@@ -42,6 +43,8 @@ export function BasketDrawer({
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<"cod" | "bank">("cod");
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [orderSubmitted, setOrderSubmitted] = useState<string | null>(null);
 
   const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
@@ -69,12 +72,67 @@ export function BasketDrawer({
     return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join("\n"))}`;
   };
 
-  const handleStandardSubmit = (e: React.FormEvent) => {
+  const handleStandardSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!customerName.trim() || !phone.trim() || !address.trim()) return;
+    if (!customerName.trim() || !phone.trim() || !address.trim() || submitting) return;
+    setSubmitting(true);
+    setSubmitError(null);
     const orderId = `DL-${Math.floor(10000 + Math.random() * 90000)}`;
-    setOrderSubmitted(orderId);
-    onClearCart();
+
+    try {
+      const { error } = await supabase.from("orders").insert({
+        order_ref: orderId,
+        customer_name: customerName.trim(),
+        phone: phone.trim(),
+        address: address.trim(),
+        payment_method: paymentMethod,
+        items: items.map((i) => ({
+          product_id: i.productId,
+          name: i.name,
+          quantity: i.quantity,
+          price: i.price,
+          pet_name_note: i.petNameNote,
+          selected_color: i.selectedColor,
+          selected_size: i.selectedSize,
+        })),
+        subtotal,
+        free_gift_wrap: freeGiftWrap,
+        status: "pending",
+      });
+
+      if (error) {
+        setSubmitError(error.message);
+      } else {
+        setOrderSubmitted(orderId);
+        onClearCart();
+      }
+    } catch {
+      setSubmitError("Could not reach order database. Please try WhatsApp Order or retry.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleWhatsAppClick = () => {
+    void supabase.from("orders").insert({
+      order_ref: `WA-${Math.floor(10000 + Math.random() * 90000)}`,
+      customer_name: customerName.trim() || "WhatsApp Customer",
+      phone: phone.trim() || "WhatsApp",
+      address: address.trim() || "Provided on WhatsApp",
+      payment_method: "whatsapp",
+      items: items.map((i) => ({
+        product_id: i.productId,
+        name: i.name,
+        quantity: i.quantity,
+        price: i.price,
+        pet_name_note: i.petNameNote,
+        selected_color: i.selectedColor,
+        selected_size: i.selectedSize,
+      })),
+      subtotal,
+      free_gift_wrap: freeGiftWrap,
+      status: "pending",
+    });
   };
 
   return (
@@ -337,8 +395,13 @@ export function BasketDrawer({
                             Bank Transfer
                           </button>
                         </div>
-                        <ClayButton type="submit" variant="pink" className="w-full">
-                          Complete Order — ${subtotal}
+                        {submitError && (
+                          <p className="text-xs font-semibold text-rose-600 bg-rose-50 px-3 py-2 rounded-lg">
+                            {submitError}
+                          </p>
+                        )}
+                        <ClayButton type="submit" variant="pink" className="w-full" disabled={submitting}>
+                          {submitting ? "Saving Order..." : `Complete Order — $${subtotal}`}
                         </ClayButton>
                       </form>
                     ) : (
@@ -349,6 +412,7 @@ export function BasketDrawer({
                         </p>
                         <a
                           href={buildWhatsAppUrl()}
+                          onClick={handleWhatsAppClick}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="w-full py-3 px-5 rounded-full bg-[#25D366] hover:bg-[#1fb857] text-white font-display font-semibold text-sm inline-flex items-center justify-center gap-2 shadow-sm transition-colors"

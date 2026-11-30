@@ -8,6 +8,7 @@ import { TAG_COLORS } from "@/data/products";
 import { CustomTagConfig, PetSpecies, RimFinish, TagShape } from "@/types/shop";
 import { ClayButton } from "@/components/ui/ClayButton";
 import { Check, RotateCw } from "lucide-react";
+import { supabase } from "@/lib/supabase";
 
 function buildTagShape(kind: TagShape, scale = 1): THREE.Shape {
   const s = new THREE.Shape();
@@ -274,6 +275,14 @@ export function PetNameTagStudio({ onAddCustomTag }: PetNameTagStudioProps) {
 
   const handleAdd = () => {
     onAddCustomTag(currentConfig);
+    void supabase.from("custom_tag_designs").insert({
+      pet_name: currentConfig.petName,
+      species: currentConfig.species,
+      shape: currentConfig.shape,
+      color_name: currentConfig.color.name,
+      color_hex: currentConfig.color.hex,
+      rim_finish: currentConfig.rim,
+    });
     setJustAdded(true);
     window.setTimeout(() => setJustAdded(false), 1400);
   };
