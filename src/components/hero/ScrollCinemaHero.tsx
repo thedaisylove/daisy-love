@@ -21,11 +21,11 @@ const HeroStage3D = dynamic(
   }
 );
 
-const TOTAL_FRAMES = 100;
+const TOTAL_FRAMES = 74;
 
 function getFramePath(index: number) {
   const num = String(Math.min(TOTAL_FRAMES, Math.max(1, index + 1))).padStart(3, "0");
-  return `/media/hero-frames/frame-${num}.jpg`;
+  return `/media/hero-frames/frame-${num}.webp`;
 }
 
 function drawCoverImage(
@@ -51,6 +51,8 @@ function drawCoverImage(
     offsetX = (canvasWidth - drawWidth) / 2;
   }
 
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
   ctx.clearRect(0, 0, canvasWidth, canvasHeight);
   ctx.drawImage(img, offsetX, offsetY, drawWidth, drawHeight);
 }
@@ -88,7 +90,6 @@ export function ScrollCinemaHero() {
       const clamped = Math.min(TOTAL_FRAMES - 1, Math.max(0, Math.round(frameIndex)));
       currentFrameRef.current = clamped;
 
-      // Pick exact loaded frame or nearest loaded frame (forward/backward) for zero blank frames
       let img = imagesRef.current[clamped];
       if (!img || !img.complete || img.naturalWidth === 0) {
         for (let offset = 1; offset < TOTAL_FRAMES; offset++) {
@@ -122,41 +123,52 @@ export function ScrollCinemaHero() {
     resizeCanvas();
     window.addEventListener("resize", resizeCanvas);
 
-    // 1. Load frame 0 immediately for instant hero paint
+    // 1. Load frame 0 immediately with high priority
     const firstImg = new Image();
+    firstImg.decoding = "async";
     firstImg.src = getFramePath(0);
     firstImg.onload = () => {
       imagesRef.current[0] = firstImg;
       renderFrame(0);
     };
 
-    // 2. Priority-order remaining frames: load every 5th keyframe first, then fill all in-betweens
+    // 2. Priority queue with 4 concurrent workers so network never clogs
     let cancelled = false;
-    const loadOrder: number[] = [];
-    for (let i = 1; i < TOTAL_FRAMES; i += 5) loadOrder.push(i);
+    const queue: number[] = [];
+    for (let i = 1; i < TOTAL_FRAMES; i += 4) queue.push(i);
     for (let i = 1; i < TOTAL_FRAMES; i++) {
-      if (i % 5 !== 1) loadOrder.push(i);
+      if (i % 4 !== 1) queue.push(i);
     }
 
-    const loadSingle = (idx: number) => {
-      if (cancelled) return;
-      const img = new Image();
-      img.src = getFramePath(idx);
-      img.onload = () => {
-        if (cancelled) return;
-        imagesRef.current[idx] = img;
-        setLoadedCount((prev) => prev + 1);
-        if (Math.abs(currentFrameRef.current - idx) <= 2) {
-          renderFrame(currentFrameRef.current);
-        }
+    let cursor = 0;
+    const startWorker = () => {
+      const next = () => {
+        if (cancelled || cursor >= queue.length) return;
+        const idx = queue[cursor++];
+        const img = new Image();
+        img.decoding = "async";
+        img.src = getFramePath(idx);
+        img.onload = () => {
+          if (cancelled) return;
+          imagesRef.current[idx] = img;
+          setLoadedCount((prev) => prev + 1);
+          if (Math.abs(currentFrameRef.current - idx) <= 2) {
+            renderFrame(currentFrameRef.current);
+          }
+          next();
+        };
+        img.onerror = () => {
+          if (!cancelled) next();
+        };
       };
+      next();
     };
 
     const preloadTimer = window.setTimeout(() => {
-      loadOrder.forEach((idx) => loadSingle(idx));
-    }, 60);
+      for (let w = 0; w < 4; w++) startWorker();
+    }, 50);
 
-    // 3. GSAP ScrollTrigger choreography for 100-frame sequence + 4 appearing titles
+    // 3. GSAP ScrollTrigger choreography for 74 enhanced HD frames + 4 appearing titles
     const state = { frame: 0 };
 
     const scrollCtx = gsap.context(() => {
@@ -287,14 +299,13 @@ export function ScrollCinemaHero() {
 
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#29173B]/55 via-transparent to-[#29173B]/65" />
 
-              {/* Top-Left Pill */}
               <div className="absolute top-4 left-4 sm:top-6 sm:left-6 z-20 flex items-center gap-2.5">
                 <span className="px-3.5 py-1.5 rounded-full bg-white/92 backdrop-blur-md text-xs font-semibold text-[#6A329F] shadow-sm">
                   Made by Daisy&apos;s Love • Boutique Film
                 </span>
                 {preloadPct < 100 && (
                   <span className="hidden sm:inline-block px-2.5 py-1 rounded-full bg-black/35 backdrop-blur-md text-[11px] font-medium text-white/90 tabular-nums">
-                    Loading frames {preloadPct}%
+                    HD {preloadPct}%
                   </span>
                 )}
               </div>
@@ -372,7 +383,7 @@ export function ScrollCinemaHero() {
                 </div>
               </div>
 
-              {/* Bottom Scroll Cue + Chapter Progress */}
+              {/* Bottom Controls */}
               <div className="absolute inset-x-4 sm:inset-x-8 bottom-4 sm:bottom-6 z-20 flex items-center justify-between gap-4">
                 <div className="hidden sm:flex items-center gap-2">
                   {CHAPTERS.map((chap, idx) => (
@@ -403,7 +414,6 @@ export function ScrollCinemaHero() {
                 </div>
               </div>
 
-              {/* Thin Bottom Scroll Progress Line */}
               <div className="absolute inset-x-0 bottom-0 h-1 bg-white/20 z-30">
                 <div
                   ref={progressBarRef}
