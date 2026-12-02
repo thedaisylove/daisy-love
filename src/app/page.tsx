@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { ArrowRight, Box, Check, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowRight, Box, Check, MessageCircle, ShieldCheck, Sparkles } from "lucide-react";
 
 gsap.registerPlugin(ScrollTrigger);
 import { CATEGORIES, PRODUCTS } from "@/data/products";
@@ -17,6 +17,7 @@ import { MarqueeRibbon } from "@/components/motion/MarqueeRibbon";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { KineticHeading } from "@/components/ui/KineticHeading";
+import { ClayButton } from "@/components/ui/ClayButton";
 import { ScrollCinemaHero } from "@/components/hero/ScrollCinemaHero";
 import { CatalogSection } from "@/components/shop/CatalogSection";
 import { ProductModal } from "@/components/shop/ProductModal";
@@ -356,6 +357,20 @@ export default function HomePage() {
                     <p className="text-xs text-[#6C5782] leading-relaxed">{item.desc}</p>
                   </div>
                 ))}
+              </div>
+
+              <div className="pt-1 flex flex-wrap items-center gap-3">
+                <a
+                  href="https://wa.me/923227709977"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <ClayButton variant="pink" size="md">
+                    <MessageCircle className="w-4 h-4" />
+                    Contact Us
+                    <ArrowRight className="w-4 h-4" />
+                  </ClayButton>
+                </a>
               </div>
             </div>
           </div>
