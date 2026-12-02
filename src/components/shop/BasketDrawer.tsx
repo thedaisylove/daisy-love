@@ -27,7 +27,7 @@ interface BasketDrawerProps {
 }
 
 const GIFT_WRAP_THRESHOLD = 65;
-const WHATSAPP_NUMBER = "15550199283";
+const WHATSAPP_NUMBER = "923227709977";
 
 export function BasketDrawer({
   open,
@@ -408,7 +408,7 @@ export function BasketDrawer({
                       <div className="space-y-3">
                         <p className="text-xs text-[#6C5782] leading-relaxed">
                           Send your formatted basket, custom pet name notes, and total directly to
-                          our WhatsApp studio concierge.
+                          our WhatsApp studio concierge (+923227709977).
                         </p>
                         <a
                           href={buildWhatsAppUrl()}

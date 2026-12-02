@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Check } from "lucide-react";
+import { Check, MessageCircle } from "lucide-react";
 import { CategoryId } from "@/types/shop";
 import { supabase } from "@/lib/supabase";
 
@@ -56,6 +56,15 @@ export function Footer({ onSelectCategory }: FooterProps) {
               Small-batch tailored collars, resin and brass pet tags, hand-painted paw portraits,
               and keepsake gift boxes crafted for cherished companions.
             </p>
+            <a
+              href="https://wa.me/923227709977"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#E8FBF0] text-[#177E3E] border border-[#25D366]/25 text-xs font-semibold hover:bg-[#d7f7e4] transition-colors"
+            >
+              <MessageCircle className="w-4 h-4 text-[#25D366]" />
+              WhatsApp Contact: +923227709977
+            </a>
           </div>
 
           {/* Collections */}
@@ -147,7 +156,17 @@ export function Footer({ onSelectCategory }: FooterProps) {
         <div className="mt-12 pt-6 border-t border-[#6A329F]/10 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#6C5782]">
           <p>© {new Date().getFullYear()} Made by Daisy&apos;s Love. Crafted with care for pets.</p>
           <div className="flex items-center gap-4">
-            <span>Cash on Delivery • Bank Transfer • WhatsApp Concierge</span>
+            <span>
+              Cash on Delivery • Bank Transfer •{" "}
+              <a
+                href="https://wa.me/923227709977"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-[#177E3E] hover:underline"
+              >
+                WhatsApp Concierge
+              </a>
+            </span>
             <a href="/admin" className="font-semibold text-[#6A329F] hover:text-[#FF7EB9]">
               Admin Panel
             </a>
