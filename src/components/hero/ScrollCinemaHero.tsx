@@ -288,8 +288,8 @@ export function ScrollCinemaHero() {
 
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#29173B]/52 via-transparent to-[#29173B]/62" />
 
-              <div className="absolute top-4 left-4 sm:top-6 sm:left-6 z-20 flex items-center gap-2.5">
-                <span className="px-3.5 py-1.5 rounded-full bg-white/95 text-xs font-semibold text-[#6A329F] shadow-sm">
+              <div className="absolute top-4 sm:top-6 left-1/2 -translate-x-1/2 md:left-6 md:translate-x-0 z-20 flex items-center gap-2.5">
+                <span className="px-3.5 py-1.5 rounded-full bg-white/95 text-xs font-semibold text-[#6A329F] shadow-sm whitespace-nowrap">
                   Made by Daisy&apos;s Love • Boutique Film
                 </span>
                 {preloadPct < 100 && (
