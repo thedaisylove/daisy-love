@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Search, SlidersHorizontal } from "lucide-react";
+import { ChevronDown, Search, SlidersHorizontal } from "lucide-react";
 import { CATEGORIES } from "@/data/products";
 import { CategoryId, Product } from "@/types/shop";
 import { KineticHeading } from "@/components/ui/KineticHeading";
@@ -82,7 +82,7 @@ export function CatalogSection({
     >
       {/* Header Row */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8">
-        <div className="max-w-2xl">
+        <div className="min-w-0 lg:max-w-md xl:max-w-xl">
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#FF7EB9] mb-2">
             12 Curated Handmade Collections
           </p>
@@ -100,19 +100,19 @@ export function CatalogSection({
         </div>
 
         {/* Search + Pet Filter + Sort */}
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="relative flex-1 sm:flex-initial">
+        <div className="flex flex-wrap sm:flex-nowrap items-center justify-between sm:justify-end gap-2.5 lg:shrink-0">
+          <div className="relative w-full sm:w-48 xl:w-56">
             <Search className="w-4 h-4 text-[#6C5782] absolute left-3.5 top-1/2 -translate-y-1/2 stroke-[1.5]" />
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search collars, tags, boxes"
-              className="pl-10 pr-4 py-2.5 rounded-full bg-white border border-[#6A329F]/15 focus:border-[#6A329F] focus:outline-none text-sm text-[#29173B] w-full sm:w-56"
+              className="pl-10 pr-4 py-2.5 rounded-full bg-white border border-[#6A329F]/15 focus:border-[#6A329F] focus:outline-none text-sm text-[#29173B] w-full"
             />
           </div>
 
-          <div className="inline-flex p-1 rounded-full bg-white border border-[#6A329F]/12">
+          <div className="inline-flex p-1 rounded-full bg-white border border-[#6A329F]/12 shrink-0">
             {(
               [
                 { id: "all", label: "All Pets" },
@@ -124,7 +124,7 @@ export function CatalogSection({
                 key={opt.id}
                 type="button"
                 onClick={() => setPetFilter(opt.id)}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold cursor-pointer transition-colors ${
+                className={`px-3 py-1.5 rounded-full text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap ${
                   petFilter === opt.id
                     ? "bg-[#6A329F] text-white"
                     : "text-[#6C5782] hover:text-[#6A329F]"
@@ -135,19 +135,20 @@ export function CatalogSection({
             ))}
           </div>
 
-          <div className="relative inline-flex items-center">
+          <div className="relative inline-flex items-center shrink-0">
             <SlidersHorizontal className="w-3.5 h-3.5 text-[#6A329F] absolute left-3.5 pointer-events-none" />
             <select
               aria-label="Sort products"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as SortOption)}
-              className="pl-9 pr-4 py-2.5 rounded-full bg-white border border-[#6A329F]/15 text-xs font-semibold text-[#29173B] focus:outline-none focus:border-[#6A329F] cursor-pointer"
+              className="appearance-none pl-9 pr-8 py-2.5 rounded-full bg-white border border-[#6A329F]/15 text-xs font-semibold text-[#29173B] focus:outline-none focus:border-[#6A329F] cursor-pointer"
             >
               <option value="featured">Featured</option>
               <option value="rating">Top Rated</option>
-              <option value="price-asc">Price: Low to High</option>
-              <option value="price-desc">Price: High to Low</option>
+              <option value="price-asc">Price: Low–High</option>
+              <option value="price-desc">Price: High–Low</option>
             </select>
+            <ChevronDown className="w-3.5 h-3.5 text-[#6C5782] absolute right-3 pointer-events-none" />
           </div>
         </div>
       </div>
