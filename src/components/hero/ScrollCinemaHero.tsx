@@ -279,24 +279,6 @@ export function ScrollCinemaHero() {
     >
       <div className="sticky top-[96px] h-[calc(100vh-96px)] w-full px-3 sm:px-6 pb-4 pt-2">
         <div className="relative w-full h-full rounded-[2rem] overflow-hidden luxury-surface bg-[#29173B]">
-          {/* Top Right Quick Actions */}
-          <div className="absolute top-4 right-4 z-30 inline-flex p-1 rounded-full bg-white/95 border border-[#6A329F]/15 shadow-md">
-            <a
-              href="#hero-stage-trigger"
-              className="px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors inline-flex items-center gap-1.5 bg-[#6A329F] text-white"
-            >
-              <Film className="w-3.5 h-3.5" />
-              Scroll Story
-            </a>
-            <a
-              href="#collections-overview"
-              className="px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors inline-flex items-center gap-1.5 text-[#6A329F] hover:bg-[#F6EEFF]"
-            >
-              <ArrowDown className="w-3.5 h-3.5" />
-              Skip to Shop
-            </a>
-          </div>
-
           <>
             <canvas
                 ref={canvasRef}
@@ -391,13 +373,21 @@ export function ScrollCinemaHero() {
               </div>
 
               {/* Bottom Controls */}
-              <div className="absolute inset-x-4 sm:inset-x-8 bottom-4 sm:bottom-6 z-20 flex items-center justify-end gap-4">
-                <div className="flex items-center gap-3 ml-auto">
-                  <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#29173B]/75 text-xs font-semibold text-white">
-                    <ArrowDown className="w-3.5 h-3.5 text-[#FF7EB9]" />
-                    Scroll to animate
-                  </span>
-                </div>
+              <div className="absolute bottom-4 right-4 sm:bottom-6 sm:right-8 z-30 inline-flex p-1 rounded-full bg-white/95 border border-[#6A329F]/15 shadow-md">
+                <a
+                  href="#hero-stage-trigger"
+                  className="px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors inline-flex items-center gap-1.5 bg-[#6A329F] text-white"
+                >
+                  <Film className="w-3.5 h-3.5" />
+                  Scroll Story
+                </a>
+                <a
+                  href="#collections-overview"
+                  className="px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors inline-flex items-center gap-1.5 text-[#6A329F] hover:bg-[#F6EEFF]"
+                >
+                  <ArrowDown className="w-3.5 h-3.5" />
+                  Skip to Shop
+                </a>
               </div>
 
               <div className="absolute inset-x-0 bottom-0 h-1 bg-white/20 z-30">
