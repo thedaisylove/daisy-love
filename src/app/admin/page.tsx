@@ -29,6 +29,8 @@ import { ProductEditorModal } from "@/components/admin/ProductEditorModal";
 type AdminTab = "overview" | "orders" | "products" | "tags" | "subscribers";
 type OrderStatus = "pending" | "crafting" | "shipped" | "delivered" | "cancelled";
 
+const ITEMS_PER_PAGE = 10;
+
 interface OrderItemRow {
   product_id: string;
   name: string;
@@ -97,6 +99,7 @@ export default function AdminDashboardPage() {
 
   const [productSearch, setProductSearch] = useState("");
   const [productCatFilter, setProductCatFilter] = useState("all");
+  const [currentPage, setCurrentPage] = useState(1);
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<DbProductRow | null>(null);
   const [seeding, setSeeding] = useState(false);
@@ -236,6 +239,27 @@ export default function AdminDashboardPage() {
       return catOk && textOk;
     });
   }, [products, productCatFilter, productSearch]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [productSearch, productCatFilter]);
+
+  const totalProductPages = Math.max(
+    1,
+    Math.ceil(filteredProducts.length / ITEMS_PER_PAGE)
+  );
+  const safeCurrentPage = Math.min(currentPage, totalProductPages);
+
+  useEffect(() => {
+    if (currentPage > totalProductPages) {
+      setCurrentPage(totalProductPages);
+    }
+  }, [currentPage, totalProductPages]);
+
+  const paginatedProducts = useMemo(() => {
+    const start = (safeCurrentPage - 1) * ITEMS_PER_PAGE;
+    return filteredProducts.slice(start, start + ITEMS_PER_PAGE);
+  }, [filteredProducts, safeCurrentPage]);
 
   const handleUpdateOrderStatus = async (orderId: string, status: OrderStatus) => {
     const { error } = await supabase.from("orders").update({ status }).eq("id", orderId);
@@ -816,6 +840,7 @@ export default function AdminDashboardPage() {
                 </p>
               </div>
             ) : (
+              <>
               <div className="rounded-2xl luxury-surface overflow-hidden">
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
@@ -829,7 +854,7 @@ export default function AdminDashboardPage() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#6A329F]/8">
-                      {filteredProducts.map((p) => (
+                      {paginatedProducts.map((p) => (
                         <tr key={p.id} className="hover:bg-[#FFF6FA]">
                           <td className="py-3 px-4">
                             <div className="flex items-center gap-3">
@@ -890,6 +915,51 @@ export default function AdminDashboardPage() {
                   </table>
                 </div>
               </div>
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white border border-[#6A329F]/10 px-4 py-3 text-xs">
+                <span className="text-[#6C5782] font-medium tabular-nums">
+                  Showing {(safeCurrentPage - 1) * ITEMS_PER_PAGE + 1}–
+                  {Math.min(safeCurrentPage * ITEMS_PER_PAGE, filteredProducts.length)} of{" "}
+                  {filteredProducts.length} products
+                </span>
+
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={safeCurrentPage === 1}
+                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                    className="px-3 py-1.5 rounded-full font-semibold border border-[#6A329F]/15 bg-[#FFF6FA] text-[#6A329F] hover:bg-[#F3EAFC] disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                  >
+                    Previous
+                  </button>
+
+                  {Array.from({ length: totalProductPages }, (_, i) => i + 1).map((page) => (
+                    <button
+                      key={page}
+                      type="button"
+                      onClick={() => setCurrentPage(page)}
+                      className={`w-8 h-8 rounded-full font-semibold border text-xs cursor-pointer transition-colors tabular-nums ${
+                        safeCurrentPage === page
+                          ? "bg-[#6A329F] text-white border-[#6A329F] shadow-sm"
+                          : "bg-white text-[#6C5782] border-[#6A329F]/15 hover:bg-[#FFF6FA] hover:text-[#6A329F]"
+                      }`}
+                    >
+                      {page}
+                    </button>
+                  ))}
+
+                  <button
+                    type="button"
+                    disabled={safeCurrentPage === totalProductPages}
+                    onClick={() =>
+                      setCurrentPage((p) => Math.min(totalProductPages, p + 1))
+                    }
+                    className="px-3 py-1.5 rounded-full font-semibold border border-[#6A329F]/15 bg-[#FFF6FA] text-[#6A329F] hover:bg-[#F3EAFC] disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+              </>
             )}
           </div>
         )}
