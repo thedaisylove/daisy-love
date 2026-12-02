@@ -163,3 +163,20 @@ create policy "Authenticated delete product images"
   for delete
   to authenticated
   using (bucket_id = 'product-images');
+
+-- ==========================================
+-- 6. EXPLICIT ROLE GRANTS (PUBLIC & ADMIN)
+-- ==========================================
+grant usage on schema public to anon, authenticated;
+
+grant select on public.products to anon;
+grant select, insert, update, delete on public.products to authenticated;
+
+grant insert on public.orders to anon;
+grant select, insert, update, delete on public.orders to authenticated;
+
+grant insert on public.newsletter_subscribers to anon;
+grant select, insert, update, delete on public.newsletter_subscribers to authenticated;
+
+grant insert on public.custom_tag_designs to anon;
+grant select, insert, update, delete on public.custom_tag_designs to authenticated;
