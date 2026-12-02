@@ -23,28 +23,19 @@ const HeroStage3D = dynamic(
 
 const TOTAL_FRAMES = 94;
 
-type DecodedFrame = ImageBitmap | HTMLImageElement;
-
 function getFramePath(index: number) {
   const num = String(Math.min(TOTAL_FRAMES, Math.max(1, index + 1))).padStart(3, "0");
   return `/media/hero-frames/frame-${num}.webp`;
 }
 
-function getFrameDimensions(frame: DecodedFrame) {
-  if ("naturalWidth" in frame) {
-    return { w: frame.naturalWidth, h: frame.naturalHeight };
-  }
-  return { w: frame.width, h: frame.height };
-}
-
 function drawCoverFrame(
   ctx: CanvasRenderingContext2D,
-  frame: DecodedFrame,
+  frame: HTMLImageElement,
   canvasWidth: number,
-  canvasHeight: number,
-  alpha = 1
+  canvasHeight: number
 ) {
-  const { w, h } = getFrameDimensions(frame);
+  const w = frame.naturalWidth;
+  const h = frame.naturalHeight;
   if (!w || !h) return;
 
   const imgRatio = w / h;
@@ -64,7 +55,7 @@ function drawCoverFrame(
     offsetX = (canvasWidth - drawWidth) / 2;
   }
 
-  ctx.globalAlpha = alpha;
+  ctx.globalAlpha = 1;
   ctx.drawImage(frame, offsetX, offsetY, drawWidth, drawHeight);
 }
 
@@ -78,7 +69,7 @@ const CHAPTERS = [
 export function ScrollCinemaHero() {
   const sectionRef = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const framesRef = useRef<(DecodedFrame | null)[]>(new Array(TOTAL_FRAMES).fill(null));
+  const framesRef = useRef<(HTMLImageElement | null)[]>(new Array(TOTAL_FRAMES).fill(null));
   const targetFrameRef = useRef(0);
   const renderedFrameRef = useRef(0);
   const lastDrawnFrameRef = useRef(-1);
@@ -100,100 +91,81 @@ export function ScrollCinemaHero() {
     const ctx = canvas.getContext("2d", { alpha: false });
     if (!ctx) return;
 
-    const findNearestFrame = (idx: number): DecodedFrame | null => {
+    const findNearestFrame = (idx: number): HTMLImageElement | null => {
       const exact = framesRef.current[idx];
-      if (exact) return exact;
+      if (exact && exact.complete && exact.naturalWidth > 0) return exact;
       for (let offset = 1; offset < TOTAL_FRAMES; offset++) {
-        if (idx - offset >= 0 && framesRef.current[idx - offset]) {
-          return framesRef.current[idx - offset];
-        }
-        if (idx + offset < TOTAL_FRAMES && framesRef.current[idx + offset]) {
-          return framesRef.current[idx + offset];
-        }
+        const prev = idx - offset >= 0 ? framesRef.current[idx - offset] : null;
+        if (prev && prev.complete && prev.naturalWidth > 0) return prev;
+        const next = idx + offset < TOTAL_FRAMES ? framesRef.current[idx + offset] : null;
+        if (next && next.complete && next.naturalWidth > 0) return next;
       }
       return null;
     };
 
-    const paintFloatFrame = (floatIndex: number) => {
-      const clamped = Math.min(TOTAL_FRAMES - 1, Math.max(0, floatIndex));
-      const baseIdx = Math.floor(clamped);
-      const nextIdx = Math.min(TOTAL_FRAMES - 1, baseIdx + 1);
-      const frac = clamped - baseIdx;
+    const paintSharpFrame = (frameIndex: number) => {
+      const idx = Math.min(TOTAL_FRAMES - 1, Math.max(0, Math.round(frameIndex)));
+      if (idx === lastDrawnFrameRef.current) return;
 
-      const baseFrame = findNearestFrame(baseIdx);
-      if (!baseFrame) return;
+      const frame = findNearestFrame(idx);
+      if (!frame) return;
 
-      drawCoverFrame(ctx, baseFrame, canvas.width, canvas.height, 1);
-
-      if (frac > 0.06 && frac < 0.94 && nextIdx !== baseIdx) {
-        const nextFrame = framesRef.current[nextIdx];
-        if (nextFrame) {
-          drawCoverFrame(ctx, nextFrame, canvas.width, canvas.height, frac);
-          ctx.globalAlpha = 1;
-        }
-      }
+      lastDrawnFrameRef.current = idx;
+      drawCoverFrame(ctx, frame, canvas.width, canvas.height);
     };
 
     const resizeCanvas = () => {
       const parent = canvas.parentElement;
       if (!parent) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.floor(parent.clientWidth * dpr);
       canvas.height = Math.floor(parent.clientHeight * dpr);
       ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = "medium";
+      ctx.imageSmoothingQuality = "high";
       lastDrawnFrameRef.current = -1;
-      paintFloatFrame(renderedFrameRef.current);
+      paintSharpFrame(renderedFrameRef.current);
     };
 
     resizeCanvas();
-    window.addEventListener("resize", resizeCanvas);
+    window.addEventListener("resize", resizeCanvas, { passive: true });
 
     let cancelled = false;
 
-    const decodeAndStore = async (idx: number, highPriority = false) => {
-      if (cancelled || framesRef.current[idx]) return;
-      const url = getFramePath(idx);
-      try {
-        if (typeof createImageBitmap === "function") {
-          const res = await fetch(url, { priority: highPriority ? "high" : "auto" } as RequestInit);
-          if (!res.ok || cancelled) return;
-          const blob = await res.blob();
-          if (cancelled) return;
-          const bitmap = await createImageBitmap(blob);
-          if (cancelled) {
-            bitmap.close();
-            return;
-          }
-          framesRef.current[idx] = bitmap;
-        } else {
-          await new Promise<void>((resolve) => {
-            const img = new Image();
-            img.src = url;
-            img.onload = () => {
-              if (!cancelled) framesRef.current[idx] = img;
-              resolve();
-            };
-            img.onerror = () => resolve();
-          });
-        }
+    const preloadFrame = (idx: number): Promise<void> => {
+      if (cancelled || framesRef.current[idx]) return Promise.resolve();
+      return new Promise<void>((resolve) => {
+        const img = new Image();
+        img.decoding = "async";
+        img.src = getFramePath(idx);
 
-        if (!cancelled) {
-          setLoadedCount((prev) => Math.min(TOTAL_FRAMES, prev + 1));
-          if (Math.abs(renderedFrameRef.current - idx) <= 1.5) {
-            lastDrawnFrameRef.current = -1;
+        const finish = () => {
+          if (!cancelled) {
+            framesRef.current[idx] = img;
+            setLoadedCount((prev) => Math.min(TOTAL_FRAMES, prev + 1));
+            if (Math.round(renderedFrameRef.current) === idx) {
+              lastDrawnFrameRef.current = -1;
+              paintSharpFrame(idx);
+            }
           }
-        }
-      } catch {
-        // Ignore transient single-frame fetch aborts
-      }
+          resolve();
+        };
+
+        img.onload = () => {
+          if (typeof img.decode === "function") {
+            img.decode().then(finish).catch(finish);
+          } else {
+            finish();
+          }
+        };
+        img.onerror = () => resolve();
+      });
     };
 
     // Priority load frame 0 immediately, then 6-worker interleaved queue
-    decodeAndStore(0, true).then(() => {
+    preloadFrame(0).then(() => {
       if (!cancelled) {
         lastDrawnFrameRef.current = -1;
-        paintFloatFrame(renderedFrameRef.current);
+        paintSharpFrame(renderedFrameRef.current);
       }
     });
 
@@ -208,7 +180,7 @@ export function ScrollCinemaHero() {
     const runWorker = async () => {
       while (!cancelled && cursor < queue.length) {
         const idx = queue[cursor++];
-        await decodeAndStore(idx);
+        await preloadFrame(idx);
       }
     };
 
@@ -218,26 +190,41 @@ export function ScrollCinemaHero() {
       }
     }, 40);
 
-    // Continuous 60/120fps rAF exponential smoothing loop (no double-lerp fighting Lenis!)
+    // Passive scroll listener updates target frame cleanly on mobile & desktop
+    const updateScrollTarget = () => {
+      const el = sectionRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const scrollable = Math.max(1, el.offsetHeight - window.innerHeight);
+      const rawProgress = Math.min(1, Math.max(0, -rect.top / scrollable));
+      targetFrameRef.current = rawProgress * (TOTAL_FRAMES - 1);
+      if (progressBarRef.current) {
+        progressBarRef.current.style.transform = `scale3d(${rawProgress}, 1, 1)`;
+      }
+      const idx = rawProgress < 0.25 ? 0 : rawProgress < 0.52 ? 1 : rawProgress < 0.78 ? 2 : 3;
+      setActiveChapter((prev) => (prev === idx ? prev : idx));
+    };
+
+    window.addEventListener("scroll", updateScrollTarget, { passive: true });
+    updateScrollTarget();
+
+    // Smooth 60fps LERP loop drawing one sharp frame per tick (zero ghosting)
     let rafId = 0;
     const tick = () => {
       if (cancelled) return;
       const diff = targetFrameRef.current - renderedFrameRef.current;
-      if (Math.abs(diff) > 0.002) {
-        renderedFrameRef.current += diff * 0.18;
+      if (Math.abs(diff) > 0.05) {
+        renderedFrameRef.current += diff * 0.12;
       } else {
         renderedFrameRef.current = targetFrameRef.current;
       }
 
-      if (Math.abs(renderedFrameRef.current - lastDrawnFrameRef.current) > 0.004) {
-        lastDrawnFrameRef.current = renderedFrameRef.current;
-        paintFloatFrame(renderedFrameRef.current);
-      }
+      paintSharpFrame(renderedFrameRef.current);
       rafId = window.requestAnimationFrame(tick);
     };
     rafId = window.requestAnimationFrame(tick);
 
-    // GSAP ScrollTrigger drives target frame + 4 smooth title beats
+    // GSAP ScrollTrigger drives the 4 smooth title beats
     const scrollCtx = gsap.context(() => {
       const tl = gsap.timeline({
         scrollTrigger: {
@@ -245,15 +232,6 @@ export function ScrollCinemaHero() {
           start: "top top",
           end: "bottom bottom",
           scrub: true,
-          onUpdate: (self) => {
-            const p = self.progress;
-            targetFrameRef.current = p * (TOTAL_FRAMES - 1);
-            if (progressBarRef.current) {
-              progressBarRef.current.style.transform = `scaleX(${p})`;
-            }
-            const idx = p < 0.25 ? 0 : p < 0.52 ? 1 : p < 0.78 ? 2 : 3;
-            setActiveChapter((prev) => (prev === idx ? prev : idx));
-          },
         },
       });
 
@@ -307,12 +285,8 @@ export function ScrollCinemaHero() {
       window.clearTimeout(preloadTimer);
       window.cancelAnimationFrame(rafId);
       window.removeEventListener("resize", resizeCanvas);
+      window.removeEventListener("scroll", updateScrollTarget);
       scrollCtx.revert();
-      framesRef.current.forEach((frame) => {
-        if (frame && "close" in frame && typeof frame.close === "function") {
-          frame.close();
-        }
-      });
       framesRef.current.fill(null);
     };
   }, [mode]);
@@ -373,7 +347,8 @@ export function ScrollCinemaHero() {
             <>
               <canvas
                 ref={canvasRef}
-                className="absolute inset-0 w-full h-full block will-change-transform"
+                style={{ transform: "translate3d(0,0,0)" }}
+                className="absolute inset-0 w-full h-full block"
               />
 
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#29173B]/52 via-transparent to-[#29173B]/62" />
