@@ -376,13 +376,7 @@ export default function AdminDashboardPage() {
             </button>
           </div>
 
-          <nav
-            className={`${
-              mobileMenuOpen
-                ? "grid mt-4 pt-4 border-t border-[#6A329F]/10"
-                : "hidden"
-            } lg:grid lg:mt-5 lg:pt-0 lg:border-t-0 grid-cols-1 gap-1.5`}
-          >
+          <nav className="hidden lg:grid lg:mt-5 grid-cols-1 gap-1.5">
             {(
               [
                 { id: "overview", label: "Overview & Revenue", icon: BarChart3 },
@@ -398,10 +392,7 @@ export default function AdminDashboardPage() {
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => {
-                    setActiveTab(item.id);
-                    setMobileMenuOpen(false);
-                  }}
+                  onClick={() => setActiveTab(item.id)}
                   className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold cursor-pointer transition-colors text-left ${
                     active
                       ? "bg-[#6A329F] text-white shadow-sm"
@@ -416,13 +407,7 @@ export default function AdminDashboardPage() {
           </nav>
         </div>
 
-        <div
-          className={`${
-            mobileMenuOpen
-              ? "block mt-4 pt-4 border-t border-[#6A329F]/10"
-              : "hidden"
-          } lg:block lg:mt-6 lg:pt-5 lg:border-t lg:border-[#6A329F]/10 space-y-2.5`}
-        >
+        <div className="hidden lg:block lg:mt-6 lg:pt-5 lg:border-t lg:border-[#6A329F]/10 space-y-2.5">
           <p className="text-[11px] text-[#6C5782] truncate">Signed in: {userEmail}</p>
           <div className="flex items-center gap-2">
             <a
@@ -443,6 +428,106 @@ export default function AdminDashboardPage() {
           </div>
         </div>
       </aside>
+
+      {/* Mobile Right-Side Slide-Over Drawer Backdrop */}
+      <div
+        onClick={() => setMobileMenuOpen(false)}
+        aria-hidden={!mobileMenuOpen}
+        className={`lg:hidden fixed inset-0 bg-black/40 backdrop-blur-[2px] z-40 transition-opacity duration-300 ${
+          mobileMenuOpen
+            ? "opacity-100 pointer-events-auto"
+            : "opacity-0 pointer-events-none"
+        }`}
+      />
+
+      {/* Mobile Right-Side Slide-Over Drawer */}
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Admin navigation drawer"
+        className={`lg:hidden fixed inset-y-0 right-0 z-50 w-72 max-w-[80vw] h-full bg-white border-l border-[#6A329F]/10 shadow-2xl p-5 flex flex-col justify-between transition-transform duration-300 ease-out ${
+          mobileMenuOpen ? "translate-x-0" : "translate-x-full"
+        }`}
+      >
+        <div className="flex items-center justify-between gap-3 pb-4 border-b border-[#6A329F]/10 shrink-0">
+          <div className="flex items-center gap-3">
+            <img
+              src="/logo.png"
+              alt="Daisy's Love"
+              className="w-9 h-9 rounded-full object-cover border border-[#FF7EB9]/30"
+            />
+            <div>
+              <p className="font-display text-sm font-semibold text-[#6A329F]">
+                Daisy&apos;s Love
+              </p>
+              <p className="text-[11px] font-medium text-[#6C5782]">Admin Back-Office</p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen(false)}
+            aria-label="Close menu"
+            className="w-8 h-8 rounded-full bg-[#F3EAFC] text-[#6A329F] hover:bg-[#EADCF8] flex items-center justify-center cursor-pointer transition-colors"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <nav className="flex-1 overflow-y-auto py-4 grid grid-cols-1 gap-1.5 content-start">
+          {(
+            [
+              { id: "overview", label: "Overview & Revenue", icon: BarChart3 },
+              { id: "orders", label: `Orders (${orders.length})`, icon: ShoppingBag },
+              { id: "products", label: `Products (${products.length})`, icon: Package },
+              { id: "tags", label: `3D Tags (${customTags.length})`, icon: Sparkles },
+              { id: "subscribers", label: `Subscribers (${subscribers.length})`, icon: Mail },
+            ] as const
+          ).map((item) => {
+            const Icon = item.icon;
+            const active = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  setActiveTab(item.id);
+                  setMobileMenuOpen(false);
+                }}
+                className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold cursor-pointer transition-colors text-left ${
+                  active
+                    ? "bg-[#6A329F] text-white shadow-sm"
+                    : "text-[#6C5782] hover:bg-[#FFF6FA] hover:text-[#6A329F]"
+                }`}
+              >
+                <Icon className="w-4 h-4 shrink-0" />
+                <span className="truncate">{item.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="pt-4 border-t border-[#6A329F]/10 space-y-2.5 shrink-0">
+          <p className="text-[11px] text-[#6C5782] truncate">Signed in: {userEmail}</p>
+          <div className="flex items-center gap-2">
+            <a
+              href="/"
+              className="flex-1 px-3 py-2 rounded-xl bg-[#FFF6FA] text-[#6A329F] text-xs font-semibold inline-flex items-center justify-center gap-1.5 hover:bg-[#F3EAFC]"
+            >
+              <ExternalLink className="w-3.5 h-3.5" />
+              Storefront
+            </a>
+            <button
+              type="button"
+              onClick={() => supabase.auth.signOut()}
+              className="px-3 py-2 rounded-xl bg-rose-50 text-rose-700 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer hover:bg-rose-100"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              Out
+            </button>
+          </div>
+        </div>
+      </div>
 
       {/* Main Content */}
       <main className="flex-1 p-5 sm:p-8 max-w-[1400px] w-full mx-auto space-y-6">
