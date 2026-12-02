@@ -1,25 +1,12 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import dynamic from "next/dynamic";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { ArrowDown, ArrowRight, Film, Sparkles } from "lucide-react";
+import { ArrowDown, ArrowRight, Film } from "lucide-react";
 import { ClayButton } from "@/components/ui/ClayButton";
 
 gsap.registerPlugin(ScrollTrigger);
-
-const HeroStage3D = dynamic(
-  () => import("@/components/three/HeroStage3D").then((m) => m.HeroStage3D),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="w-full h-full flex items-center justify-center bg-[#FDF4F8] font-display text-sm text-[#6A329F]">
-        Loading interactive 3D stage...
-      </div>
-    ),
-  }
-);
 
 const TOTAL_FRAMES = 94;
 
@@ -73,12 +60,10 @@ export function ScrollCinemaHero() {
   const beat4Ref = useRef<HTMLDivElement>(null);
   const progressBarRef = useRef<HTMLDivElement>(null);
 
-  const [mode, setMode] = useState<"cinema" | "3d">("cinema");
   const [activeChapter, setActiveChapter] = useState(0);
   const [loadedCount, setLoadedCount] = useState(1);
 
   useEffect(() => {
-    if (mode !== "cinema") return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext("2d", { alpha: false });
@@ -282,7 +267,7 @@ export function ScrollCinemaHero() {
       scrollCtx.revert();
       framesRef.current.fill(null);
     };
-  }, [mode]);
+  }, []);
 
   const preloadPct = Math.min(100, Math.round((loadedCount / TOTAL_FRAMES) * 100));
 
@@ -294,39 +279,26 @@ export function ScrollCinemaHero() {
     >
       <div className="sticky top-[96px] h-[calc(100vh-96px)] w-full px-3 sm:px-6 pb-4 pt-2">
         <div className="relative w-full h-full rounded-[2rem] overflow-hidden luxury-surface bg-[#29173B]">
-          {/* Mode Switcher */}
+          {/* Top Right Quick Actions */}
           <div className="absolute top-4 right-4 z-30 inline-flex p-1 rounded-full bg-white/95 border border-[#6A329F]/15 shadow-md">
-            <button
-              type="button"
-              onClick={() => setMode("cinema")}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold cursor-pointer transition-colors inline-flex items-center gap-1.5 ${
-                mode === "cinema"
-                  ? "bg-[#6A329F] text-white"
-                  : "text-[#6C5782] hover:text-[#6A329F]"
-              }`}
+            <a
+              href="#hero-stage-trigger"
+              className="px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors inline-flex items-center gap-1.5 bg-[#6A329F] text-white"
             >
               <Film className="w-3.5 h-3.5" />
               Scroll Story
-            </button>
-            <button
-              type="button"
-              onClick={() => setMode("3d")}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold cursor-pointer transition-colors inline-flex items-center gap-1.5 ${
-                mode === "3d"
-                  ? "bg-[#FF7EB9] text-white"
-                  : "text-[#6C5782] hover:text-[#6A329F]"
-              }`}
+            </a>
+            <a
+              href="#collections-overview"
+              className="px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors inline-flex items-center gap-1.5 text-[#6A329F] hover:bg-[#F6EEFF]"
             >
-              <Sparkles className="w-3.5 h-3.5" />
-              3D Charm
-            </button>
+              <ArrowDown className="w-3.5 h-3.5" />
+              Skip to Shop
+            </a>
           </div>
 
-          {mode === "3d" ? (
-            <HeroStage3D />
-          ) : (
-            <>
-              <canvas
+          <>
+            <canvas
                 ref={canvasRef}
                 style={{ transform: "translate3d(0,0,0)" }}
                 className="absolute inset-0 w-full h-full block"
@@ -425,12 +397,6 @@ export function ScrollCinemaHero() {
                     <ArrowDown className="w-3.5 h-3.5 text-[#FF7EB9]" />
                     Scroll to animate
                   </span>
-                  <a
-                    href="#collections-overview"
-                    className="px-3.5 py-1.5 rounded-full bg-white/95 text-xs font-semibold text-[#6A329F] hover:bg-white shadow-sm"
-                  >
-                    Skip to Shop
-                  </a>
                 </div>
               </div>
 
@@ -441,8 +407,7 @@ export function ScrollCinemaHero() {
                   className="h-full origin-left bg-gradient-to-r from-[#FF7EB9] via-[#9D6AD2] to-[#2E86DE]"
                 />
               </div>
-            </>
-          )}
+          </>
         </div>
       </div>
     </section>
