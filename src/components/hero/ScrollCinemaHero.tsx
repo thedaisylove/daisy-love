@@ -21,20 +21,33 @@ const HeroStage3D = dynamic(
   }
 );
 
-const TOTAL_FRAMES = 74;
+const TOTAL_FRAMES = 94;
+
+type DecodedFrame = ImageBitmap | HTMLImageElement;
 
 function getFramePath(index: number) {
   const num = String(Math.min(TOTAL_FRAMES, Math.max(1, index + 1))).padStart(3, "0");
   return `/media/hero-frames/frame-${num}.webp`;
 }
 
-function drawCoverImage(
+function getFrameDimensions(frame: DecodedFrame) {
+  if ("naturalWidth" in frame) {
+    return { w: frame.naturalWidth, h: frame.naturalHeight };
+  }
+  return { w: frame.width, h: frame.height };
+}
+
+function drawCoverFrame(
   ctx: CanvasRenderingContext2D,
-  img: HTMLImageElement,
+  frame: DecodedFrame,
   canvasWidth: number,
-  canvasHeight: number
+  canvasHeight: number,
+  alpha = 1
 ) {
-  const imgRatio = img.naturalWidth / img.naturalHeight;
+  const { w, h } = getFrameDimensions(frame);
+  if (!w || !h) return;
+
+  const imgRatio = w / h;
   const canvasRatio = canvasWidth / canvasHeight;
   let drawWidth = canvasWidth;
   let drawHeight = canvasHeight;
@@ -51,24 +64,24 @@ function drawCoverImage(
     offsetX = (canvasWidth - drawWidth) / 2;
   }
 
-  ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = "high";
-  ctx.clearRect(0, 0, canvasWidth, canvasHeight);
-  ctx.drawImage(img, offsetX, offsetY, drawWidth, drawHeight);
+  ctx.globalAlpha = alpha;
+  ctx.drawImage(frame, offsetX, offsetY, drawWidth, drawHeight);
 }
 
 const CHAPTERS = [
-  { label: "The Cottage" },
-  { label: "Step Inside" },
-  { label: "Boutique Magic" },
-  { label: "Crafted for You" },
+  { label: "The Cottage", progress: 0.02 },
+  { label: "Step Inside", progress: 0.34 },
+  { label: "Boutique Magic", progress: 0.64 },
+  { label: "Crafted for You", progress: 0.94 },
 ];
 
 export function ScrollCinemaHero() {
   const sectionRef = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const imagesRef = useRef<(HTMLImageElement | null)[]>(new Array(TOTAL_FRAMES).fill(null));
-  const currentFrameRef = useRef(0);
+  const framesRef = useRef<(DecodedFrame | null)[]>(new Array(TOTAL_FRAMES).fill(null));
+  const targetFrameRef = useRef(0);
+  const renderedFrameRef = useRef(0);
+  const lastDrawnFrameRef = useRef(-1);
 
   const beat1Ref = useRef<HTMLDivElement>(null);
   const beat2Ref = useRef<HTMLDivElement>(null);
@@ -81,105 +94,160 @@ export function ScrollCinemaHero() {
   const [loadedCount, setLoadedCount] = useState(1);
 
   useEffect(() => {
+    if (mode !== "cinema") return;
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext("2d");
+    const ctx = canvas.getContext("2d", { alpha: false });
     if (!ctx) return;
 
-    const renderFrame = (frameIndex: number) => {
-      const clamped = Math.min(TOTAL_FRAMES - 1, Math.max(0, Math.round(frameIndex)));
-      currentFrameRef.current = clamped;
-
-      let img = imagesRef.current[clamped];
-      if (!img || !img.complete || img.naturalWidth === 0) {
-        for (let offset = 1; offset < TOTAL_FRAMES; offset++) {
-          const prev = clamped - offset >= 0 ? imagesRef.current[clamped - offset] : null;
-          if (prev && prev.complete && prev.naturalWidth > 0) {
-            img = prev;
-            break;
-          }
-          const next = clamped + offset < TOTAL_FRAMES ? imagesRef.current[clamped + offset] : null;
-          if (next && next.complete && next.naturalWidth > 0) {
-            img = next;
-            break;
-          }
+    const findNearestFrame = (idx: number): DecodedFrame | null => {
+      const exact = framesRef.current[idx];
+      if (exact) return exact;
+      for (let offset = 1; offset < TOTAL_FRAMES; offset++) {
+        if (idx - offset >= 0 && framesRef.current[idx - offset]) {
+          return framesRef.current[idx - offset];
+        }
+        if (idx + offset < TOTAL_FRAMES && framesRef.current[idx + offset]) {
+          return framesRef.current[idx + offset];
         }
       }
+      return null;
+    };
 
-      if (img && img.complete && img.naturalWidth > 0) {
-        drawCoverImage(ctx, img, canvas.width, canvas.height);
+    const paintFloatFrame = (floatIndex: number) => {
+      const clamped = Math.min(TOTAL_FRAMES - 1, Math.max(0, floatIndex));
+      const baseIdx = Math.floor(clamped);
+      const nextIdx = Math.min(TOTAL_FRAMES - 1, baseIdx + 1);
+      const frac = clamped - baseIdx;
+
+      const baseFrame = findNearestFrame(baseIdx);
+      if (!baseFrame) return;
+
+      drawCoverFrame(ctx, baseFrame, canvas.width, canvas.height, 1);
+
+      if (frac > 0.06 && frac < 0.94 && nextIdx !== baseIdx) {
+        const nextFrame = framesRef.current[nextIdx];
+        if (nextFrame) {
+          drawCoverFrame(ctx, nextFrame, canvas.width, canvas.height, frac);
+          ctx.globalAlpha = 1;
+        }
       }
     };
 
     const resizeCanvas = () => {
       const parent = canvas.parentElement;
       if (!parent) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       canvas.width = Math.floor(parent.clientWidth * dpr);
       canvas.height = Math.floor(parent.clientHeight * dpr);
-      renderFrame(currentFrameRef.current);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "medium";
+      lastDrawnFrameRef.current = -1;
+      paintFloatFrame(renderedFrameRef.current);
     };
 
     resizeCanvas();
     window.addEventListener("resize", resizeCanvas);
 
-    // 1. Load frame 0 immediately with high priority
-    const firstImg = new Image();
-    firstImg.decoding = "async";
-    firstImg.src = getFramePath(0);
-    firstImg.onload = () => {
-      imagesRef.current[0] = firstImg;
-      renderFrame(0);
+    let cancelled = false;
+
+    const decodeAndStore = async (idx: number, highPriority = false) => {
+      if (cancelled || framesRef.current[idx]) return;
+      const url = getFramePath(idx);
+      try {
+        if (typeof createImageBitmap === "function") {
+          const res = await fetch(url, { priority: highPriority ? "high" : "auto" } as RequestInit);
+          if (!res.ok || cancelled) return;
+          const blob = await res.blob();
+          if (cancelled) return;
+          const bitmap = await createImageBitmap(blob);
+          if (cancelled) {
+            bitmap.close();
+            return;
+          }
+          framesRef.current[idx] = bitmap;
+        } else {
+          await new Promise<void>((resolve) => {
+            const img = new Image();
+            img.src = url;
+            img.onload = () => {
+              if (!cancelled) framesRef.current[idx] = img;
+              resolve();
+            };
+            img.onerror = () => resolve();
+          });
+        }
+
+        if (!cancelled) {
+          setLoadedCount((prev) => Math.min(TOTAL_FRAMES, prev + 1));
+          if (Math.abs(renderedFrameRef.current - idx) <= 1.5) {
+            lastDrawnFrameRef.current = -1;
+          }
+        }
+      } catch {
+        // Ignore transient single-frame fetch aborts
+      }
     };
 
-    // 2. Priority queue with 4 concurrent workers so network never clogs
-    let cancelled = false;
+    // Priority load frame 0 immediately, then 6-worker interleaved queue
+    decodeAndStore(0, true).then(() => {
+      if (!cancelled) {
+        lastDrawnFrameRef.current = -1;
+        paintFloatFrame(renderedFrameRef.current);
+      }
+    });
+
     const queue: number[] = [];
     for (let i = 1; i < TOTAL_FRAMES; i += 4) queue.push(i);
-    for (let i = 1; i < TOTAL_FRAMES; i++) {
+    for (let i = 1; i < TOTAL_FRAMES; i += 2) {
       if (i % 4 !== 1) queue.push(i);
     }
+    for (let i = 2; i < TOTAL_FRAMES; i += 2) queue.push(i);
 
     let cursor = 0;
-    const startWorker = () => {
-      const next = () => {
-        if (cancelled || cursor >= queue.length) return;
+    const runWorker = async () => {
+      while (!cancelled && cursor < queue.length) {
         const idx = queue[cursor++];
-        const img = new Image();
-        img.decoding = "async";
-        img.src = getFramePath(idx);
-        img.onload = () => {
-          if (cancelled) return;
-          imagesRef.current[idx] = img;
-          setLoadedCount((prev) => prev + 1);
-          if (Math.abs(currentFrameRef.current - idx) <= 2) {
-            renderFrame(currentFrameRef.current);
-          }
-          next();
-        };
-        img.onerror = () => {
-          if (!cancelled) next();
-        };
-      };
-      next();
+        await decodeAndStore(idx);
+      }
     };
 
     const preloadTimer = window.setTimeout(() => {
-      for (let w = 0; w < 4; w++) startWorker();
-    }, 50);
+      for (let w = 0; w < 6; w++) {
+        void runWorker();
+      }
+    }, 40);
 
-    // 3. GSAP ScrollTrigger choreography for 74 enhanced HD frames + 4 appearing titles
-    const state = { frame: 0 };
+    // Continuous 60/120fps rAF exponential smoothing loop (no double-lerp fighting Lenis!)
+    let rafId = 0;
+    const tick = () => {
+      if (cancelled) return;
+      const diff = targetFrameRef.current - renderedFrameRef.current;
+      if (Math.abs(diff) > 0.002) {
+        renderedFrameRef.current += diff * 0.18;
+      } else {
+        renderedFrameRef.current = targetFrameRef.current;
+      }
 
+      if (Math.abs(renderedFrameRef.current - lastDrawnFrameRef.current) > 0.004) {
+        lastDrawnFrameRef.current = renderedFrameRef.current;
+        paintFloatFrame(renderedFrameRef.current);
+      }
+      rafId = window.requestAnimationFrame(tick);
+    };
+    rafId = window.requestAnimationFrame(tick);
+
+    // GSAP ScrollTrigger drives target frame + 4 smooth title beats
     const scrollCtx = gsap.context(() => {
       const tl = gsap.timeline({
         scrollTrigger: {
           trigger: sectionRef.current,
           start: "top top",
           end: "bottom bottom",
-          scrub: 0.4,
+          scrub: true,
           onUpdate: (self) => {
             const p = self.progress;
+            targetFrameRef.current = p * (TOTAL_FRAMES - 1);
             if (progressBarRef.current) {
               progressBarRef.current.style.transform = `scaleX(${p})`;
             }
@@ -189,22 +257,11 @@ export function ScrollCinemaHero() {
         },
       });
 
-      tl.to(
-        state,
-        {
-          frame: TOTAL_FRAMES - 1,
-          ease: "none",
-          duration: 100,
-          onUpdate: () => renderFrame(state.frame),
-        },
-        0
-      );
-
       if (beat1Ref.current) {
         tl.fromTo(
           beat1Ref.current,
           { opacity: 1, y: 0 },
-          { opacity: 0, y: -36, duration: 14, ease: "power2.in" },
+          { opacity: 0, y: -32, duration: 14, ease: "power2.in" },
           13
         );
       }
@@ -212,12 +269,12 @@ export function ScrollCinemaHero() {
       if (beat2Ref.current) {
         tl.fromTo(
           beat2Ref.current,
-          { opacity: 0, y: 40 },
+          { opacity: 0, y: 34 },
           { opacity: 1, y: 0, duration: 10, ease: "power3.out" },
           25
         ).to(
           beat2Ref.current,
-          { opacity: 0, y: -32, duration: 10, ease: "power2.in" },
+          { opacity: 0, y: -28, duration: 10, ease: "power2.in" },
           45
         );
       }
@@ -225,12 +282,12 @@ export function ScrollCinemaHero() {
       if (beat3Ref.current) {
         tl.fromTo(
           beat3Ref.current,
-          { opacity: 0, y: 40 },
+          { opacity: 0, y: 34 },
           { opacity: 1, y: 0, duration: 10, ease: "power3.out" },
           54
         ).to(
           beat3Ref.current,
-          { opacity: 0, y: -32, duration: 10, ease: "power2.in" },
+          { opacity: 0, y: -28, duration: 10, ease: "power2.in" },
           72
         );
       }
@@ -238,7 +295,7 @@ export function ScrollCinemaHero() {
       if (beat4Ref.current) {
         tl.fromTo(
           beat4Ref.current,
-          { opacity: 0, y: 36, scale: 0.97 },
+          { opacity: 0, y: 32, scale: 0.98 },
           { opacity: 1, y: 0, scale: 1, duration: 14, ease: "power3.out" },
           78
         );
@@ -248,10 +305,29 @@ export function ScrollCinemaHero() {
     return () => {
       cancelled = true;
       window.clearTimeout(preloadTimer);
+      window.cancelAnimationFrame(rafId);
       window.removeEventListener("resize", resizeCanvas);
       scrollCtx.revert();
+      framesRef.current.forEach((frame) => {
+        if (frame && "close" in frame && typeof frame.close === "function") {
+          frame.close();
+        }
+      });
+      framesRef.current.fill(null);
     };
-  }, []);
+  }, [mode]);
+
+  const jumpToChapter = (progress: number) => {
+    const el = sectionRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const docTop = window.scrollY + rect.top;
+    const scrollable = Math.max(0, el.offsetHeight - window.innerHeight);
+    window.scrollTo({
+      top: docTop + scrollable * progress,
+      behavior: "smooth",
+    });
+  };
 
   const preloadPct = Math.min(100, Math.round((loadedCount / TOTAL_FRAMES) * 100));
 
@@ -259,12 +335,12 @@ export function ScrollCinemaHero() {
     <section
       ref={sectionRef}
       id="hero-stage-trigger"
-      className="relative w-full h-[320vh] bg-[#FFF6FA]"
+      className="relative w-full h-[220vh] bg-[#FFF6FA]"
     >
       <div className="sticky top-[96px] h-[calc(100vh-96px)] w-full px-3 sm:px-6 pb-4 pt-2">
         <div className="relative w-full h-full rounded-[2rem] overflow-hidden luxury-surface bg-[#29173B]">
           {/* Mode Switcher */}
-          <div className="absolute top-4 right-4 z-30 inline-flex p-1 rounded-full bg-white/92 backdrop-blur-md border border-[#6A329F]/15 shadow-md">
+          <div className="absolute top-4 right-4 z-30 inline-flex p-1 rounded-full bg-white/95 border border-[#6A329F]/15 shadow-md">
             <button
               type="button"
               onClick={() => setMode("cinema")}
@@ -295,16 +371,19 @@ export function ScrollCinemaHero() {
             <HeroStage3D />
           ) : (
             <>
-              <canvas ref={canvasRef} className="absolute inset-0 w-full h-full block" />
+              <canvas
+                ref={canvasRef}
+                className="absolute inset-0 w-full h-full block will-change-transform"
+              />
 
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#29173B]/55 via-transparent to-[#29173B]/65" />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#29173B]/52 via-transparent to-[#29173B]/62" />
 
               <div className="absolute top-4 left-4 sm:top-6 sm:left-6 z-20 flex items-center gap-2.5">
-                <span className="px-3.5 py-1.5 rounded-full bg-white/92 backdrop-blur-md text-xs font-semibold text-[#6A329F] shadow-sm">
+                <span className="px-3.5 py-1.5 rounded-full bg-white/95 text-xs font-semibold text-[#6A329F] shadow-sm">
                   Made by Daisy&apos;s Love • Boutique Film
                 </span>
                 {preloadPct < 100 && (
-                  <span className="hidden sm:inline-block px-2.5 py-1 rounded-full bg-black/35 backdrop-blur-md text-[11px] font-medium text-white/90 tabular-nums">
+                  <span className="hidden sm:inline-block px-2.5 py-1 rounded-full bg-[#29173B]/75 text-[11px] font-medium text-white tabular-nums">
                     HD {preloadPct}%
                   </span>
                 )}
@@ -313,7 +392,7 @@ export function ScrollCinemaHero() {
               {/* SCROLL TITLE BEAT 1 (0% -> 25%) */}
               <div
                 ref={beat1Ref}
-                className="pointer-events-none absolute inset-x-0 top-16 sm:top-20 z-20 px-6 sm:px-12 text-center"
+                className="pointer-events-none absolute inset-x-0 top-16 sm:top-20 z-20 px-6 sm:px-12 text-center will-change-transform"
               >
                 <p className="text-xs sm:text-sm font-semibold uppercase tracking-[0.2em] text-[#FFD4E8] drop-shadow">
                   Pet Accessories &amp; Handmade Gifts
@@ -327,7 +406,7 @@ export function ScrollCinemaHero() {
               <div
                 ref={beat2Ref}
                 style={{ opacity: 0 }}
-                className="pointer-events-none absolute inset-x-0 top-16 sm:top-20 z-20 px-6 sm:px-12 text-center"
+                className="pointer-events-none absolute inset-x-0 top-16 sm:top-20 z-20 px-6 sm:px-12 text-center will-change-transform"
               >
                 <p className="text-xs sm:text-sm font-semibold uppercase tracking-[0.2em] text-[#FFD4E8] drop-shadow">
                   Small-Batch Atelier
@@ -344,7 +423,7 @@ export function ScrollCinemaHero() {
               <div
                 ref={beat3Ref}
                 style={{ opacity: 0 }}
-                className="pointer-events-none absolute inset-x-0 bottom-20 sm:bottom-24 z-20 px-6 sm:px-12 text-center"
+                className="pointer-events-none absolute inset-x-0 bottom-20 sm:bottom-24 z-20 px-6 sm:px-12 text-center will-change-transform"
               >
                 <p className="text-xs sm:text-sm font-semibold uppercase tracking-[0.2em] text-[#FFD4E8] drop-shadow">
                   12 Curated Collections
@@ -358,7 +437,7 @@ export function ScrollCinemaHero() {
               <div
                 ref={beat4Ref}
                 style={{ opacity: 0 }}
-                className={`absolute inset-x-0 top-16 sm:top-20 z-20 px-6 sm:px-12 text-center ${
+                className={`absolute inset-x-0 top-16 sm:top-20 z-20 px-6 sm:px-12 text-center will-change-transform ${
                   activeChapter === 3 ? "pointer-events-auto" : "pointer-events-none"
                 }`}
               >
@@ -387,27 +466,29 @@ export function ScrollCinemaHero() {
               <div className="absolute inset-x-4 sm:inset-x-8 bottom-4 sm:bottom-6 z-20 flex items-center justify-between gap-4">
                 <div className="hidden sm:flex items-center gap-2">
                   {CHAPTERS.map((chap, idx) => (
-                    <span
+                    <button
                       key={chap.label}
-                      className={`px-3 py-1 rounded-full text-[11px] font-semibold transition-colors ${
+                      type="button"
+                      onClick={() => jumpToChapter(chap.progress)}
+                      className={`px-3 py-1 rounded-full text-[11px] font-semibold cursor-pointer transition-colors ${
                         activeChapter === idx
                           ? "bg-white text-[#6A329F] shadow-sm"
-                          : "bg-black/30 text-white/80 backdrop-blur-md"
+                          : "bg-[#29173B]/70 text-white/90 hover:bg-[#29173B]/90"
                       }`}
                     >
                       0{idx + 1} {chap.label}
-                    </span>
+                    </button>
                   ))}
                 </div>
 
                 <div className="flex items-center gap-3 ml-auto">
-                  <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-black/35 backdrop-blur-md text-xs font-semibold text-white">
+                  <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#29173B]/75 text-xs font-semibold text-white">
                     <ArrowDown className="w-3.5 h-3.5 text-[#FF7EB9]" />
                     Scroll to animate
                   </span>
                   <a
                     href="#collections-overview"
-                    className="px-3.5 py-1.5 rounded-full bg-white/92 text-xs font-semibold text-[#6A329F] hover:bg-white shadow-sm"
+                    className="px-3.5 py-1.5 rounded-full bg-white/95 text-xs font-semibold text-[#6A329F] hover:bg-white shadow-sm"
                   >
                     Skip to Shop
                   </a>
