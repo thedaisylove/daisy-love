@@ -100,7 +100,7 @@ export function ContactModal({ open, onClose }: ContactModalProps) {
                 Contact Daisy&apos;s Love
               </h2>
               <p className="text-xs sm:text-sm text-[#6C5782]">
-                Share your details below and continue straight to our WhatsApp chat (+923227709977).
+                Share your details below and continue straight to our WhatsApp chat.
               </p>
             </div>
 
