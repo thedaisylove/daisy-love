@@ -59,13 +59,6 @@ function drawCoverFrame(
   ctx.drawImage(frame, offsetX, offsetY, drawWidth, drawHeight);
 }
 
-const CHAPTERS = [
-  { label: "The Cottage", progress: 0.02 },
-  { label: "Step Inside", progress: 0.34 },
-  { label: "Boutique Magic", progress: 0.64 },
-  { label: "Crafted for You", progress: 0.94 },
-];
-
 export function ScrollCinemaHero() {
   const sectionRef = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -291,18 +284,6 @@ export function ScrollCinemaHero() {
     };
   }, [mode]);
 
-  const jumpToChapter = (progress: number) => {
-    const el = sectionRef.current;
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
-    const docTop = window.scrollY + rect.top;
-    const scrollable = Math.max(0, el.offsetHeight - window.innerHeight);
-    window.scrollTo({
-      top: docTop + scrollable * progress,
-      behavior: "smooth",
-    });
-  };
-
   const preloadPct = Math.min(100, Math.round((loadedCount / TOTAL_FRAMES) * 100));
 
   return (
@@ -438,24 +419,7 @@ export function ScrollCinemaHero() {
               </div>
 
               {/* Bottom Controls */}
-              <div className="absolute inset-x-4 sm:inset-x-8 bottom-4 sm:bottom-6 z-20 flex items-center justify-between gap-4">
-                <div className="hidden sm:flex items-center gap-2">
-                  {CHAPTERS.map((chap, idx) => (
-                    <button
-                      key={chap.label}
-                      type="button"
-                      onClick={() => jumpToChapter(chap.progress)}
-                      className={`px-3 py-1 rounded-full text-[11px] font-semibold cursor-pointer transition-colors ${
-                        activeChapter === idx
-                          ? "bg-white text-[#6A329F] shadow-sm"
-                          : "bg-[#29173B]/70 text-white/90 hover:bg-[#29173B]/90"
-                      }`}
-                    >
-                      0{idx + 1} {chap.label}
-                    </button>
-                  ))}
-                </div>
-
+              <div className="absolute inset-x-4 sm:inset-x-8 bottom-4 sm:bottom-6 z-20 flex items-center justify-end gap-4">
                 <div className="flex items-center gap-3 ml-auto">
                   <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#29173B]/75 text-xs font-semibold text-white">
                     <ArrowDown className="w-3.5 h-3.5 text-[#FF7EB9]" />
