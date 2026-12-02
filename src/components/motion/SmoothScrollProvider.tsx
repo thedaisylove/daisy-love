@@ -14,6 +14,12 @@ export function SmoothScrollProvider({ children }: { children: React.ReactNode }
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: true,
       touchMultiplier: 1.4,
+      prevent: (node) => {
+        if (typeof document !== "undefined" && document.body.style.overflow === "hidden") {
+          return true;
+        }
+        return node instanceof HTMLElement && Boolean(node.closest("[data-lenis-prevent]"));
+      },
     });
 
     lenis.on("scroll", ScrollTrigger.update);

@@ -47,6 +47,19 @@ export function BasketDrawer({
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [orderSubmitted, setOrderSubmitted] = useState<string | null>(null);
 
+  React.useEffect(() => {
+    if (!open) return;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    const prevBodyOverflow = document.body.style.overflow;
+    document.documentElement.style.overflow = "hidden";
+    document.body.style.overflow = "hidden";
+
+    return () => {
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      document.body.style.overflow = prevBodyOverflow;
+    };
+  }, [open]);
+
   const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const freeGiftWrap = subtotal >= GIFT_WRAP_THRESHOLD;
   const remainingForGiftWrap = Math.max(0, GIFT_WRAP_THRESHOLD - subtotal);
@@ -143,6 +156,7 @@ export function BasketDrawer({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            data-lenis-prevent
             onClick={onClose}
             className="fixed inset-0 z-50 bg-[#29173B]/40 backdrop-blur-sm"
           />
@@ -152,6 +166,7 @@ export function BasketDrawer({
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
             transition={{ type: "spring", stiffness: 320, damping: 32 }}
+            data-lenis-prevent
             className="fixed top-0 right-0 bottom-0 z-50 w-full max-w-md bg-[#FFF6FA] shadow-2xl border-l border-[#6A329F]/10 flex flex-col"
           >
             {/* Header */}
@@ -202,7 +217,7 @@ export function BasketDrawer({
             </div>
 
             {/* Body */}
-            <div className="flex-1 overflow-y-auto px-6 py-5 space-y-4">
+            <div data-lenis-prevent className="flex-1 overflow-y-auto overscroll-contain px-6 py-5 space-y-4">
               {orderSubmitted ? (
                 <div className="rounded-2xl luxury-surface p-6 text-center space-y-3">
                   <CheckCircle2 className="w-10 h-10 text-[#2E86DE] mx-auto" />

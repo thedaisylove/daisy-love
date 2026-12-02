@@ -33,6 +33,16 @@ export function ProductModal({
       setSelectedSize(product.sizes?.[0] || "");
       setPetNameNote("");
       setAdded(false);
+
+      const prevHtmlOverflow = document.documentElement.style.overflow;
+      const prevBodyOverflow = document.body.style.overflow;
+      document.documentElement.style.overflow = "hidden";
+      document.body.style.overflow = "hidden";
+
+      return () => {
+        document.documentElement.style.overflow = prevHtmlOverflow;
+        document.body.style.overflow = prevBodyOverflow;
+      };
     }
   }, [product]);
 
@@ -57,6 +67,7 @@ export function ProductModal({
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
+        data-lenis-prevent
         onClick={onClose}
         className="fixed inset-0 z-50 bg-[#29173B]/45 backdrop-blur-sm flex items-center justify-center p-4"
       >
@@ -65,8 +76,9 @@ export function ProductModal({
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.96, y: 12 }}
           transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+          data-lenis-prevent
           onClick={(e) => e.stopPropagation()}
-          className="relative w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-3xl bg-white shadow-2xl border border-[#6A329F]/10 grid grid-cols-1 md:grid-cols-12"
+          className="relative w-full max-w-4xl max-h-[90vh] overflow-y-auto overscroll-contain rounded-3xl bg-white shadow-2xl border border-[#6A329F]/10 grid grid-cols-1 md:grid-cols-12"
         >
           <button
             type="button"
