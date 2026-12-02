@@ -22,6 +22,7 @@ import { ScrollCinemaHero } from "@/components/hero/ScrollCinemaHero";
 import { CatalogSection } from "@/components/shop/CatalogSection";
 import { ProductModal } from "@/components/shop/ProductModal";
 import { BasketDrawer } from "@/components/shop/BasketDrawer";
+import { ContactModal } from "@/components/layout/ContactModal";
 
 const PetNameTagStudio = dynamic(
   () => import("@/components/three/PetNameTagStudio").then((m) => m.PetNameTagStudio),
@@ -75,6 +76,7 @@ export default function HomePage() {
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
   const [wishlistIds, setWishlistIds] = useState<string[]>(["dl-collar-01"]);
   const [basketOpen, setBasketOpen] = useState(false);
+  const [contactOpen, setContactOpen] = useState(false);
 
   useEffect(() => {
     fetchStoreProducts().then((liveProducts) => {
@@ -359,18 +361,17 @@ export default function HomePage() {
                 ))}
               </div>
 
-              <div className="pt-1 flex flex-wrap items-center gap-3">
-                <a
-                  href="https://wa.me/923227709977"
-                  target="_blank"
-                  rel="noopener noreferrer"
+              <div className="pt-2 flex justify-center">
+                <ClayButton
+                  variant="pink"
+                  size="lg"
+                  onClick={() => setContactOpen(true)}
+                  className="!px-12 !py-5 !text-lg sm:!px-14 sm:!py-5 sm:!text-xl !gap-3 shadow-lg"
                 >
-                  <ClayButton variant="pink" size="md">
-                    <MessageCircle className="w-4 h-4" />
-                    Contact Us
-                    <ArrowRight className="w-4 h-4" />
-                  </ClayButton>
-                </a>
+                  <MessageCircle className="w-5 h-5" />
+                  Contact Us
+                  <ArrowRight className="w-5 h-5" />
+                </ClayButton>
               </div>
             </div>
           </div>
@@ -396,6 +397,11 @@ export default function HomePage() {
         onUpdateNote={handleUpdateNote}
         onRemoveItem={handleRemoveItem}
         onClearCart={() => setCart([])}
+      />
+
+      <ContactModal
+        open={contactOpen}
+        onClose={() => setContactOpen(false)}
       />
     </SmoothScrollProvider>
   );
