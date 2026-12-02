@@ -373,17 +373,17 @@ export function ScrollCinemaHero() {
               </div>
 
               {/* Bottom Controls */}
-              <div className="absolute bottom-4 right-4 sm:bottom-6 sm:right-8 z-30 inline-flex p-1 rounded-full bg-white/95 border border-[#6A329F]/15 shadow-md">
+              <div className="absolute bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 md:left-auto md:right-8 md:translate-x-0 z-30 inline-flex whitespace-nowrap p-1 rounded-full bg-white/95 border border-[#6A329F]/15 shadow-md">
                 <a
                   href="#hero-stage-trigger"
-                  className="px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors inline-flex items-center gap-1.5 bg-[#6A329F] text-white"
+                  className="px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors inline-flex items-center gap-1.5 whitespace-nowrap bg-[#6A329F] text-white"
                 >
                   <Film className="w-3.5 h-3.5" />
                   Scroll Story
                 </a>
                 <a
                   href="#collections-overview"
-                  className="px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors inline-flex items-center gap-1.5 text-[#6A329F] hover:bg-[#F6EEFF]"
+                  className="px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors inline-flex items-center gap-1.5 whitespace-nowrap text-[#6A329F] hover:bg-[#F6EEFF]"
                 >
                   <ArrowDown className="w-3.5 h-3.5" />
                   Skip to Shop
