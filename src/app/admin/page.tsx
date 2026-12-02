@@ -8,6 +8,7 @@ import {
   ExternalLink,
   LogOut,
   Mail,
+  Menu,
   Package,
   Plus,
   RefreshCw,
@@ -19,6 +20,7 @@ import {
   DollarSign,
   Clock,
   TrendingUp,
+  X,
 } from "lucide-react";
 import { CATEGORIES, PRODUCTS } from "@/data/products";
 import { supabase } from "@/lib/supabase";
@@ -85,6 +87,7 @@ export default function AdminDashboardPage() {
   const [userEmail, setUserEmail] = useState<string | null>(null);
 
   const [activeTab, setActiveTab] = useState<AdminTab>("overview");
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [schemaNotice, setSchemaNotice] = useState<string | null>(null);
 
@@ -340,23 +343,46 @@ export default function AdminDashboardPage() {
   return (
     <div className="min-h-screen bg-[#FFF6FA] text-[#29173B] flex flex-col lg:flex-row">
       {/* Sidebar */}
-      <aside className="w-full lg:w-64 bg-white border-b lg:border-b-0 lg:border-r border-[#6A329F]/10 p-5 flex flex-col justify-between shrink-0">
+      <aside className="w-full lg:w-64 bg-white border-b lg:border-b-0 lg:border-r border-[#6A329F]/10 p-4 lg:p-5 flex flex-col justify-between shrink-0">
         <div>
-          <div className="flex items-center gap-3 pb-5 border-b border-[#6A329F]/10">
-            <img
-              src="/logo.png"
-              alt="Daisy's Love"
-              className="w-10 h-10 rounded-full object-cover border border-[#FF7EB9]/30"
-            />
-            <div>
-              <h1 className="font-display text-base font-semibold text-[#6A329F]">
-                Daisy&apos;s Love
-              </h1>
-              <p className="text-[11px] font-medium text-[#6C5782]">Admin Back-Office</p>
+          <div className="flex items-center justify-between gap-3 lg:pb-5 lg:border-b lg:border-[#6A329F]/10">
+            <div className="flex items-center gap-3">
+              <img
+                src="/logo.png"
+                alt="Daisy's Love"
+                className="w-10 h-10 rounded-full object-cover border border-[#FF7EB9]/30"
+              />
+              <div>
+                <h1 className="font-display text-base font-semibold text-[#6A329F]">
+                  Daisy&apos;s Love
+                </h1>
+                <p className="text-[11px] font-medium text-[#6C5782]">Admin Back-Office</p>
+              </div>
             </div>
+
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              aria-expanded={mobileMenuOpen}
+              aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+              className="lg:hidden px-3.5 py-2 rounded-full bg-[#F3EAFC] border border-[#6A329F]/15 text-xs font-semibold text-[#6A329F] inline-flex items-center gap-1.5 cursor-pointer hover:bg-[#EADCF8] transition-colors"
+            >
+              {mobileMenuOpen ? (
+                <X className="w-4 h-4" />
+              ) : (
+                <Menu className="w-4 h-4" />
+              )}
+              <span>Menu</span>
+            </button>
           </div>
 
-          <nav className="mt-5 grid grid-cols-2 sm:grid-cols-5 lg:grid-cols-1 gap-1.5">
+          <nav
+            className={`${
+              mobileMenuOpen
+                ? "grid mt-4 pt-4 border-t border-[#6A329F]/10"
+                : "hidden"
+            } lg:grid lg:mt-5 lg:pt-0 lg:border-t-0 grid-cols-1 gap-1.5`}
+          >
             {(
               [
                 { id: "overview", label: "Overview & Revenue", icon: BarChart3 },
@@ -372,7 +398,10 @@ export default function AdminDashboardPage() {
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => setActiveTab(item.id)}
+                  onClick={() => {
+                    setActiveTab(item.id);
+                    setMobileMenuOpen(false);
+                  }}
                   className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold cursor-pointer transition-colors text-left ${
                     active
                       ? "bg-[#6A329F] text-white shadow-sm"
@@ -387,7 +416,13 @@ export default function AdminDashboardPage() {
           </nav>
         </div>
 
-        <div className="mt-6 pt-5 border-t border-[#6A329F]/10 space-y-2.5">
+        <div
+          className={`${
+            mobileMenuOpen
+              ? "block mt-4 pt-4 border-t border-[#6A329F]/10"
+              : "hidden"
+          } lg:block lg:mt-6 lg:pt-5 lg:border-t lg:border-[#6A329F]/10 space-y-2.5`}
+        >
           <p className="text-[11px] text-[#6C5782] truncate">Signed in: {userEmail}</p>
           <div className="flex items-center gap-2">
             <a
