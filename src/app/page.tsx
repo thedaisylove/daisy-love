@@ -2,7 +2,11 @@
 
 import React, { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowRight, Box, Check, ShieldCheck, Sparkles } from "lucide-react";
+
+gsap.registerPlugin(ScrollTrigger);
 import { CATEGORIES, PRODUCTS } from "@/data/products";
 import { fetchStoreProducts } from "@/lib/products-service";
 import { CartItem, CategoryId, CustomTagConfig, Product } from "@/types/shop";
@@ -74,6 +78,7 @@ export default function HomePage() {
   useEffect(() => {
     fetchStoreProducts().then((liveProducts) => {
       setProducts(liveProducts);
+      window.setTimeout(() => ScrollTrigger.refresh(), 100);
     });
   }, []);
 
