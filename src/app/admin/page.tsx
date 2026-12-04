@@ -2,7 +2,9 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
+  AlertTriangle,
   BarChart3,
+  Calendar,
   Database,
   Download,
   ExternalLink,
@@ -30,8 +32,21 @@ import { ProductEditorModal } from "@/components/admin/ProductEditorModal";
 
 type AdminTab = "overview" | "orders" | "products" | "tags" | "subscribers";
 type OrderStatus = "pending" | "crafting" | "shipped" | "delivered" | "cancelled";
+type DatePreset = "1d" | "7d" | "28d" | "3m" | "all" | "custom";
 
 const ITEMS_PER_PAGE = 10;
+
+function toLocalDateStr(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+function escapeCsvCell(val: unknown): string {
+  const str = String(val ?? "");
+  return /[",\n\r]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
+}
 
 interface OrderItemRow {
   product_id: string;
@@ -107,6 +122,16 @@ export default function AdminDashboardPage() {
   const [editingProduct, setEditingProduct] = useState<DbProductRow | null>(null);
   const [seeding, setSeeding] = useState(false);
 
+  const [datePreset, setDatePreset] = useState<DatePreset>("7d");
+  const [customFrom, setCustomFrom] = useState(() => {
+    const d = new Date();
+    d.setDate(d.getDate() - 6);
+    return toLocalDateStr(d);
+  });
+  const [customTo, setCustomTo] = useState(() => toLocalDateStr(new Date()));
+  const [confirmClearOpen, setConfirmClearOpen] = useState(false);
+  const [clearingData, setClearingData] = useState(false);
+
   const loadAllData = useCallback(async () => {
     setLoading(true);
     setSchemaNotice(null);
@@ -172,11 +197,93 @@ export default function AdminDashboardPage() {
     []
   );
 
-  // Revenue & Analytics Metrics
+  const dateRange = useMemo(() => {
+    const now = new Date();
+    const endOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
+
+    if (datePreset === "all") {
+      return { start: null as Date | null, end: null as Date | null };
+    }
+    if (datePreset === "1d") {
+      const start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+      return { start, end: endOfToday };
+    }
+    if (datePreset === "7d") {
+      const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6, 0, 0, 0, 0);
+      return { start, end: endOfToday };
+    }
+    if (datePreset === "28d") {
+      const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 27, 0, 0, 0, 0);
+      return { start, end: endOfToday };
+    }
+    if (datePreset === "3m") {
+      const start = new Date(now.getFullYear(), now.getMonth() - 3, now.getDate(), 0, 0, 0, 0);
+      return { start, end: endOfToday };
+    }
+
+    const parsedStart = customFrom ? new Date(`${customFrom}T00:00:00`) : null;
+    const parsedEnd = customTo ? new Date(`${customTo}T23:59:59.999`) : null;
+    return {
+      start: parsedStart && !Number.isNaN(parsedStart.getTime()) ? parsedStart : null,
+      end: parsedEnd && !Number.isNaN(parsedEnd.getTime()) ? parsedEnd : null,
+    };
+  }, [datePreset, customFrom, customTo]);
+
+  const inSelectedRange = useCallback(
+    (isoDate: string) => {
+      if (!dateRange.start && !dateRange.end) return true;
+      const dt = new Date(isoDate);
+      if (Number.isNaN(dt.getTime())) return false;
+      if (dateRange.start && dt < dateRange.start) return false;
+      if (dateRange.end && dt > dateRange.end) return false;
+      return true;
+    },
+    [dateRange]
+  );
+
+  const scopedOrders = useMemo(
+    () => orders.filter((o) => inSelectedRange(o.created_at)),
+    [orders, inSelectedRange]
+  );
+  const scopedTags = useMemo(
+    () => customTags.filter((t) => inSelectedRange(t.created_at)),
+    [customTags, inSelectedRange]
+  );
+  const scopedSubscribers = useMemo(
+    () => subscribers.filter((s) => inSelectedRange(s.created_at)),
+    [subscribers, inSelectedRange]
+  );
+
+  const handleSelectPreset = (preset: Exclude<DatePreset, "custom">) => {
+    setDatePreset(preset);
+    const today = new Date();
+    setCustomTo(toLocalDateStr(today));
+    if (preset === "1d") {
+      setCustomFrom(toLocalDateStr(today));
+    } else if (preset === "7d") {
+      const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 6);
+      setCustomFrom(toLocalDateStr(d));
+    } else if (preset === "28d") {
+      const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 27);
+      setCustomFrom(toLocalDateStr(d));
+    } else if (preset === "3m") {
+      const d = new Date(today.getFullYear(), today.getMonth() - 3, today.getDate());
+      setCustomFrom(toLocalDateStr(d));
+    } else if (preset === "all") {
+      const earliest = orders.reduce<Date | null>((min, o) => {
+        const dt = new Date(o.created_at);
+        if (Number.isNaN(dt.getTime())) return min;
+        return !min || dt < min ? dt : min;
+      }, null);
+      setCustomFrom(toLocalDateStr(earliest || today));
+    }
+  };
+
+  // Revenue & Analytics Metrics (scoped to selected date range / calendar)
   const metrics = useMemo(() => {
-    const validOrders = orders.filter((o) => o.status !== "cancelled");
+    const validOrders = scopedOrders.filter((o) => o.status !== "cancelled");
     const totalRevenue = validOrders.reduce((s, o) => s + Number(o.subtotal || 0), 0);
-    const pendingCount = orders.filter(
+    const pendingCount = scopedOrders.filter(
       (o) => o.status === "pending" || o.status === "crafting"
     ).length;
     const avgOrder = validOrders.length > 0 ? totalRevenue / validOrders.length : 0;
@@ -193,32 +300,146 @@ export default function AdminDashboardPage() {
         .reduce((s, o) => s + Number(o.subtotal || 0), 0),
     };
 
-    // Last 7 days daily revenue
-    const days: { label: string; total: number }[] = [];
-    for (let i = 6; i >= 0; i--) {
-      const d = new Date();
-      d.setDate(d.getDate() - i);
-      const dayKey = d.toISOString().slice(0, 10);
-      const dayTotal = validOrders
-        .filter((o) => o.created_at?.slice(0, 10) === dayKey)
-        .reduce((s, o) => s + Number(o.subtotal || 0), 0);
-      days.push({
-        label: d.toLocaleDateString("en-US", { weekday: "short" }),
-        total: dayTotal,
-      });
+    const days: { key: string; label: string; title: string; total: number }[] = [];
+    const now = new Date();
+
+    if (datePreset === "1d") {
+      const todayKey = toLocalDateStr(now);
+      for (let slot = 0; slot < 6; slot++) {
+        const startHour = slot * 4;
+        const endHour = startHour + 3;
+        const slotTotal = validOrders
+          .filter((o) => {
+            const dt = new Date(o.created_at);
+            return (
+              toLocalDateStr(dt) === todayKey &&
+              dt.getHours() >= startHour &&
+              dt.getHours() <= endHour
+            );
+          })
+          .reduce((s, o) => s + Number(o.subtotal || 0), 0);
+        const label =
+          startHour === 0
+            ? "12am"
+            : startHour < 12
+              ? `${startHour}am`
+              : startHour === 12
+                ? "12pm"
+                : `${startHour - 12}pm`;
+        days.push({
+          key: `h-${startHour}`,
+          label,
+          title: `${label}–${endHour + 1 === 24 ? "12am" : endHour + 1 > 12 ? `${endHour + 1 - 12}pm` : `${endHour + 1}am`}`,
+          total: slotTotal,
+        });
+      }
+    } else if (datePreset === "7d") {
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+        const dayKey = toLocalDateStr(d);
+        const dayTotal = validOrders
+          .filter((o) => toLocalDateStr(new Date(o.created_at)) === dayKey)
+          .reduce((s, o) => s + Number(o.subtotal || 0), 0);
+        days.push({
+          key: dayKey,
+          label: d.toLocaleDateString("en-US", { weekday: "short" }),
+          title: d.toLocaleDateString("en-US", { month: "short", day: "numeric" }),
+          total: dayTotal,
+        });
+      }
+    } else if (datePreset === "28d") {
+      for (let wk = 3; wk >= 0; wk--) {
+        const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (wk * 7 + 6), 0, 0, 0, 0);
+        const end = new Date(now.getFullYear(), now.getMonth(), now.getDate() - wk * 7, 23, 59, 59, 999);
+        const wkTotal = validOrders
+          .filter((o) => {
+            const dt = new Date(o.created_at);
+            return dt >= start && dt <= end;
+          })
+          .reduce((s, o) => s + Number(o.subtotal || 0), 0);
+        const rangeText = `${start.toLocaleDateString("en-US", { month: "short", day: "numeric" })}–${end.toLocaleDateString("en-US", { month: "short", day: "numeric" })}`;
+        days.push({
+          key: `wk-${4 - wk}`,
+          label: `${start.getMonth() + 1}/${start.getDate()}`,
+          title: rangeText,
+          total: wkTotal,
+        });
+      }
+    } else if (datePreset === "3m") {
+      for (let m = 2; m >= 0; m--) {
+        const monthStart = new Date(now.getFullYear(), now.getMonth() - m, 1, 0, 0, 0, 0);
+        const monthEnd = new Date(now.getFullYear(), now.getMonth() - m + 1, 0, 23, 59, 59, 999);
+        const mTotal = validOrders
+          .filter((o) => {
+            const dt = new Date(o.created_at);
+            return dt >= monthStart && dt <= monthEnd;
+          })
+          .reduce((s, o) => s + Number(o.subtotal || 0), 0);
+        days.push({
+          key: `m-${monthStart.getFullYear()}-${monthStart.getMonth()}`,
+          label: monthStart.toLocaleDateString("en-US", { month: "short" }),
+          title: monthStart.toLocaleDateString("en-US", { month: "long", year: "numeric" }),
+          total: mTotal,
+        });
+      }
+    } else {
+      const startMs =
+        dateRange.start?.getTime() ??
+        validOrders.reduce((min, o) => {
+          const t = new Date(o.created_at).getTime();
+          return Number.isNaN(t) ? min : Math.min(min, t);
+        }, new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6).getTime());
+      const endMs = dateRange.end?.getTime() ?? now.getTime();
+      const safeStartMs = Math.min(startMs, endMs);
+      const daySpan = Math.max(1, Math.ceil((endMs - safeStartMs) / 86400000));
+      const bucketCount = daySpan <= 10 ? daySpan : 7;
+      const stepMs = Math.max(86400000, Math.ceil((endMs - safeStartMs + 1) / bucketCount));
+
+      for (let b = 0; b < bucketCount; b++) {
+        const bStart = new Date(safeStartMs + b * stepMs);
+        const bEnd = new Date(
+          b === bucketCount - 1 ? endMs : safeStartMs + (b + 1) * stepMs - 1
+        );
+        const bTotal = validOrders
+          .filter((o) => {
+            const t = new Date(o.created_at).getTime();
+            return t >= bStart.getTime() && t <= bEnd.getTime();
+          })
+          .reduce((s, o) => s + Number(o.subtotal || 0), 0);
+        days.push({
+          key: `b-${b}`,
+          label: `${bStart.getMonth() + 1}/${bStart.getDate()}`,
+          title: `${bStart.toLocaleDateString("en-US", { month: "short", day: "numeric" })}–${bEnd.toLocaleDateString("en-US", { month: "short", day: "numeric" })}`,
+          total: bTotal,
+        });
+      }
     }
+
     const maxDay = Math.max(100, ...days.map((d) => d.total));
+    const trendHeading =
+      datePreset === "1d"
+        ? "Today's Revenue Trend"
+        : datePreset === "7d"
+          ? "7-Day Revenue Trend"
+          : datePreset === "28d"
+            ? "28-Day Revenue Trend"
+            : datePreset === "3m"
+              ? "3-Month Revenue Trend"
+              : datePreset === "all"
+                ? "All-Time Revenue Trend"
+                : "Custom Range Revenue Trend";
 
     return {
       totalRevenue,
-      totalOrders: orders.length,
+      totalOrders: scopedOrders.length,
       pendingCount,
       avgOrder,
       byMethod,
       days,
       maxDay,
+      trendHeading,
     };
-  }, [orders]);
+  }, [scopedOrders, datePreset, dateRange]);
 
   const filteredOrders = useMemo(() => {
     return orders.filter((o) => {
@@ -326,6 +547,93 @@ export default function AdminDashboardPage() {
     a.download = "daisys-love-subscribers.csv";
     a.click();
     URL.revokeObjectURL(url);
+  };
+
+  const handleDownloadAllData = () => {
+    const rows: string[] = [];
+    rows.push(["SECTION", "METRIC / REF", "DETAILS", "AMOUNT / VALUE", "STATUS / CHANNEL", "DATE"].map(escapeCsvCell).join(","));
+    rows.push(["Summary", "Date Filter", datePreset === "custom" ? `${customFrom} to ${customTo}` : datePreset, "", "", ""].map(escapeCsvCell).join(","));
+    rows.push(["Summary", "Total Revenue (USD)", "Excludes cancelled", metrics.totalRevenue.toFixed(2), "", ""].map(escapeCsvCell).join(","));
+    rows.push(["Summary", "Total Orders", `${metrics.pendingCount} pending/crafting`, metrics.totalOrders, "", ""].map(escapeCsvCell).join(","));
+    rows.push(["Summary", "Average Order Value", "", metrics.avgOrder.toFixed(2), "", ""].map(escapeCsvCell).join(","));
+    rows.push(["Summary", "COD Revenue", "", metrics.byMethod.cod.toFixed(2), "cod", ""].map(escapeCsvCell).join(","));
+    rows.push(["Summary", "Bank Transfer Revenue", "", metrics.byMethod.bank.toFixed(2), "bank", ""].map(escapeCsvCell).join(","));
+    rows.push(["Summary", "WhatsApp Revenue", "", metrics.byMethod.whatsapp.toFixed(2), "whatsapp", ""].map(escapeCsvCell).join(","));
+
+    for (const o of scopedOrders) {
+      const itemsText = (o.items || [])
+        .map((it) => `${it.name} x${it.quantity}${it.pet_name_note ? ` (${it.pet_name_note})` : ""}`)
+        .join("; ");
+      rows.push(
+        [
+          "Order",
+          o.order_ref,
+          `${o.customer_name} | ${o.phone} | ${o.address} | Items: ${itemsText}`,
+          Number(o.subtotal || 0).toFixed(2),
+          `${o.payment_method} / ${o.status}`,
+          new Date(o.created_at).toLocaleString(),
+        ]
+          .map(escapeCsvCell)
+          .join(",")
+      );
+    }
+
+    for (const t of scopedTags) {
+      rows.push(
+        [
+          "3D Tag Log",
+          t.pet_name,
+          `${t.species} | ${t.shape} | ${t.color_name} | ${t.rim_finish}`,
+          "",
+          "custom_tag",
+          new Date(t.created_at).toLocaleString(),
+        ]
+          .map(escapeCsvCell)
+          .join(",")
+      );
+    }
+
+    for (const s of scopedSubscribers) {
+      rows.push(
+        ["Subscriber", s.email, "Newsletter", "", "active", new Date(s.created_at).toLocaleString()]
+          .map(escapeCsvCell)
+          .join(",")
+      );
+    }
+
+    const blob = new Blob([rows.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `daisys-love-analytics-${datePreset}-${toLocalDateStr(new Date())}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleClearAllData = async () => {
+    setClearingData(true);
+    setSchemaNotice(null);
+    try {
+      const [ordDel, tagDel, subDel] = await Promise.all([
+        supabase.from("orders").delete().not("id", "is", null),
+        supabase.from("custom_tag_designs").delete().not("id", "is", null),
+        supabase.from("newsletter_subscribers").delete().not("id", "is", null),
+      ]);
+
+      const err = ordDel.error || tagDel.error || subDel.error;
+      if (err) {
+        setSchemaNotice(`Could not clear all data: ${err.message}`);
+      } else {
+        setOrders([]);
+        setSelectedOrder(null);
+        setCustomTags([]);
+        setSubscribers([]);
+        setConfirmClearOpen(false);
+        await loadAllData();
+      }
+    } finally {
+      setClearingData(false);
+    }
   };
 
   if (!authChecked) {
@@ -566,6 +874,63 @@ export default function AdminDashboardPage() {
         {/* TAB 1: OVERVIEW & REVENUE */}
         {activeTab === "overview" && (
           <div className="space-y-6">
+            {/* Calendar & Date Range Filter Bar */}
+            <div className="rounded-2xl luxury-surface p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#6A329F] mr-1">
+                  <Calendar className="w-4 h-4" />
+                  Period:
+                </span>
+                {(
+                  [
+                    { id: "1d", label: "1 Day" },
+                    { id: "7d", label: "7 Days" },
+                    { id: "28d", label: "28 Days" },
+                    { id: "3m", label: "3 Months" },
+                    { id: "all", label: "All Time" },
+                  ] as const
+                ).map((preset) => (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => handleSelectPreset(preset.id)}
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-semibold cursor-pointer transition-colors ${
+                      datePreset === preset.id
+                        ? "bg-[#6A329F] text-white shadow-sm"
+                        : "bg-[#FFF6FA] text-[#6C5782] hover:bg-[#F3EAFC] hover:text-[#6A329F]"
+                    }`}
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <span className="font-semibold text-[#6C5782]">Calendar:</span>
+                <input
+                  type="date"
+                  aria-label="Start date"
+                  value={customFrom}
+                  onChange={(e) => {
+                    setCustomFrom(e.target.value);
+                    setDatePreset("custom");
+                  }}
+                  className="px-3 py-1.5 rounded-xl bg-[#FFF6FA] border border-[#6A329F]/15 text-xs font-medium text-[#29173B] focus:outline-none focus:border-[#6A329F]"
+                />
+                <span className="text-[#6C5782]">to</span>
+                <input
+                  type="date"
+                  aria-label="End date"
+                  value={customTo}
+                  onChange={(e) => {
+                    setCustomTo(e.target.value);
+                    setDatePreset("custom");
+                  }}
+                  className="px-3 py-1.5 rounded-xl bg-[#FFF6FA] border border-[#6A329F]/15 text-xs font-medium text-[#29173B] focus:outline-none focus:border-[#6A329F]"
+                />
+              </div>
+            </div>
+
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
               {[
                 {
@@ -591,8 +956,8 @@ export default function AdminDashboardPage() {
                 },
                 {
                   label: "Catalog & Audience",
-                  value: `${products.length} / ${subscribers.length}`,
-                  sub: "DB products / Email list",
+                  value: `${products.length} / ${scopedSubscribers.length}`,
+                  sub: `DB products / Emails (${scopedTags.length} 3D tags)`,
                   icon: Clock,
                   color: "text-[#6A329F] bg-[#F3EAFC]",
                 },
@@ -616,20 +981,24 @@ export default function AdminDashboardPage() {
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-              {/* 7-Day Revenue Bar Chart */}
+              {/* Dynamic Revenue Bar Chart */}
               <div className="lg:col-span-7 rounded-2xl luxury-surface p-6 space-y-4">
                 <div className="flex items-center justify-between">
                   <h3 className="font-display text-lg font-semibold text-[#29173B]">
-                    7-Day Revenue Trend
+                    {metrics.trendHeading}
                   </h3>
                   <span className="text-xs text-[#6C5782]">USD ($)</span>
                 </div>
 
-                <div className="h-52 flex items-end justify-between gap-3 pt-4">
+                <div className="h-52 flex items-end justify-between gap-2 sm:gap-3 pt-4">
                   {metrics.days.map((d) => {
                     const heightPct = Math.max(6, Math.round((d.total / metrics.maxDay) * 100));
                     return (
-                      <div key={d.label} className="flex-1 flex flex-col items-center gap-2 h-full justify-end">
+                      <div
+                        key={d.key}
+                        title={`${d.title}: $${d.total.toFixed(2)}`}
+                        className="flex-1 flex flex-col items-center gap-2 h-full justify-end min-w-0"
+                      >
                         <span className="text-[11px] font-semibold text-[#6A329F] tabular-nums">
                           ${d.total.toFixed(0)}
                         </span>
@@ -639,7 +1008,9 @@ export default function AdminDashboardPage() {
                             className="w-full rounded-t-xl bg-gradient-to-t from-[#6A329F] to-[#FF7EB9] transition-all duration-500"
                           />
                         </div>
-                        <span className="text-[11px] font-semibold text-[#6C5782]">{d.label}</span>
+                        <span className="text-[11px] font-semibold text-[#6C5782] truncate max-w-full">
+                          {d.label}
+                        </span>
                       </div>
                     );
                   })}
@@ -694,6 +1065,39 @@ export default function AdminDashboardPage() {
                     </button>
                   </div>
                 )}
+              </div>
+            </div>
+
+            {/* Bottom Actions: Download Data & Clear All Data */}
+            <div className="rounded-2xl luxury-surface p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-[#6A329F]/10">
+              <div>
+                <h4 className="font-display text-sm font-semibold text-[#29173B]">
+                  Analytics Export &amp; Data Reset
+                </h4>
+                <p className="text-xs text-[#6C5782] mt-0.5">
+                  Download filtered orders, 3D tag logs &amp; subscribers as CSV, or clear all activity records.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={handleDownloadAllData}
+                  className="px-5 py-2.5 rounded-full bg-[#6A329F] hover:bg-[#582885] text-white text-xs font-semibold inline-flex items-center gap-2 cursor-pointer shadow-sm transition-colors"
+                >
+                  <Download className="w-4 h-4" />
+                  Download Data
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setConfirmClearOpen(true)}
+                  disabled={orders.length === 0 && customTags.length === 0 && subscribers.length === 0}
+                  className="px-5 py-2.5 rounded-full bg-rose-600 hover:bg-rose-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-semibold inline-flex items-center gap-2 cursor-pointer shadow-sm transition-colors"
+                >
+                  <Trash2 className="w-4 h-4" />
+                  Clear All Data
+                </button>
               </div>
             </div>
           </div>
@@ -1185,6 +1589,58 @@ export default function AdminDashboardPage() {
         onClose={() => setEditorOpen(false)}
         onSaved={loadAllData}
       />
+
+      {confirmClearOpen && (
+        <div
+          onClick={() => !clearingData && setConfirmClearOpen(false)}
+          className="fixed inset-0 z-50 bg-black/45 backdrop-blur-[2px] flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl border border-rose-200 space-y-4"
+          >
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+                <AlertTriangle className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="font-display text-lg font-semibold text-[#29173B]">
+                  Clear All Store Activity Data?
+                </h3>
+                <p className="text-xs text-[#6C5782] mt-1 leading-relaxed">
+                  This will permanently delete{" "}
+                  <strong className="text-[#29173B]">{orders.length} orders</strong>,{" "}
+                  <strong className="text-[#29173B]">{customTags.length} 3D tag logs</strong>, and{" "}
+                  <strong className="text-[#29173B]">{subscribers.length} subscribers</strong> from
+                  Supabase. Your{" "}
+                  <strong className="text-[#6A329F]">{products.length} catalog products</strong>{" "}
+                  will remain untouched.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                disabled={clearingData}
+                onClick={() => setConfirmClearOpen(false)}
+                className="px-4 py-2 rounded-full bg-[#FFF6FA] border border-[#6A329F]/15 text-xs font-semibold text-[#6A329F] hover:bg-[#F3EAFC] cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={clearingData}
+                onClick={handleClearAllData}
+                className="px-5 py-2 rounded-full bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shadow-sm"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                {clearingData ? "Clearing..." : "Yes, Clear All Data"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
