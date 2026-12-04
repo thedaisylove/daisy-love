@@ -373,7 +373,7 @@ export function PetNameTagStudio({ onAddCustomTag }: PetNameTagStudioProps) {
               </h2>
               <p className="mt-2 text-sm sm:text-base text-[#6C5782]">
                 Type your pet&apos;s name, choose a sculpted silhouette, and preview your custom
-                enamel tag with {rim === "gold" ? "24k gold" : "sterling silver"} trim in real time.
+                enamel tag with {rim === "gold" ? "gold" : "sterling silver"} trim in real time.
               </p>
             </div>
 
@@ -476,7 +476,7 @@ export function PetNameTagStudio({ onAddCustomTag }: PetNameTagStudioProps) {
                           : "bg-white text-[#29173B] border-[#6A329F]/15"
                       }`}
                     >
-                      {finish === "gold" ? "24k Gold" : "Sterling Silver"}
+                      {finish === "gold" ? "Gold" : "Sterling Silver"}
                     </button>
                   ))}
                 </div>

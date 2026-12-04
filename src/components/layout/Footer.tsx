@@ -56,23 +56,6 @@ export function Footer({ onSelectCategory }: FooterProps) {
               Small-batch tailored collars, resin and brass pet tags, hand-painted paw portraits,
               and keepsake gift boxes crafted for cherished companions.
             </p>
-            <a
-              href="https://wa.me/923227709977"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="WhatsApp +923227709977"
-              title="WhatsApp +923227709977"
-              className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-[#25D366] text-white shadow-sm hover:bg-[#1fb857] transition-colors"
-            >
-              <svg
-                viewBox="0 0 24 24"
-                fill="currentColor"
-                className="w-5 h-5"
-                aria-hidden="true"
-              >
-                <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.26-1.38c1.45.79 3.08 1.21 4.78 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2Zm5.8 14.08c-.24.68-1.42 1.31-1.97 1.39-.5.07-1.13.1-1.82-.11-.42-.13-.96-.31-1.66-.61-2.92-1.26-4.83-4.2-4.97-4.4-.15-.2-1.19-1.58-1.19-3.01s.75-2.14 1.02-2.43c.27-.29.59-.36.79-.36h.57c.18 0 .43-.07.67.51.25.6.84 2.06.92 2.21.07.15.12.33.02.53-.1.2-.15.32-.3.5-.15.17-.31.39-.45.52-.15.15-.3.31-.13.61.17.3.76 1.25 1.63 2.02 1.12 1 2.06 1.31 2.36 1.46.3.15.47.13.65-.08.17-.2.75-.87.95-1.17.2-.3.4-.25.67-.15.27.1 1.73.81 2.02.96.3.15.49.22.56.34.08.13.08.73-.17 1.41Z" />
-              </svg>
-            </a>
           </div>
 
           {/* Collections */}

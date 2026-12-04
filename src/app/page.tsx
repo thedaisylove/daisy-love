@@ -166,7 +166,7 @@ export default function HomePage() {
           quantity: 1,
           petNameNote: note,
           selectedColor: config.color.name,
-          selectedSize: config.rim === "gold" ? "24k Gold Rim" : "Sterling Silver Rim",
+          selectedSize: config.rim === "gold" ? "Gold Rim" : "Sterling Silver Rim",
           image: config.species === "dog" ? "/products/dogtags.jpg" : "/products/nametags.jpg",
           customTagMeta: config,
         },
