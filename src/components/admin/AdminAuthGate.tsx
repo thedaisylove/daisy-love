@@ -1,12 +1,13 @@
 "use client";
 
 import React, { useState } from "react";
-import { LogIn } from "lucide-react";
+import { Eye, EyeOff, LogIn } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 
 export function AdminAuthGate({ onSignedIn }: { onSignedIn: () => void }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -70,14 +71,28 @@ export function AdminAuthGate({ onSignedIn }: { onSignedIn: () => void }) {
             <label className="block text-xs font-semibold text-[#29173B] mb-1.5">
               Password
             </label>
-            <input
-              type="password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Enter admin password"
-              className="w-full px-4 py-2.5 rounded-xl bg-[#FFF6FA] border border-[#6A329F]/20 focus:border-[#6A329F] focus:outline-none text-sm"
-            />
+            <div className="relative">
+              <input
+                type={showPassword ? "text" : "password"}
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Enter admin password"
+                className="w-full pl-4 pr-11 py-2.5 rounded-xl bg-[#FFF6FA] border border-[#6A329F]/20 focus:border-[#6A329F] focus:outline-none text-sm"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-lg text-[#6C5782] hover:text-[#6A329F] cursor-pointer transition-colors"
+              >
+                {showPassword ? (
+                  <EyeOff className="w-4 h-4" />
+                ) : (
+                  <Eye className="w-4 h-4" />
+                )}
+              </button>
+            </div>
           </div>
 
           {error && (
