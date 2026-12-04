@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Lock, LogIn } from "lucide-react";
+import { LogIn } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 
 export function AdminAuthGate({ onSignedIn }: { onSignedIn: () => void }) {
@@ -95,18 +95,6 @@ export function AdminAuthGate({ onSignedIn }: { onSignedIn: () => void }) {
             {loading ? "Signing in..." : "Sign In to Admin Panel"}
           </button>
         </form>
-
-        <div className="rounded-2xl bg-[#FFF6FA] p-4 border border-[#6A329F]/10 text-xs text-[#6C5782] space-y-1.5">
-          <div className="inline-flex items-center gap-1.5 font-semibold text-[#6A329F]">
-            <Lock className="w-3.5 h-3.5" />
-            <span>First-time Admin Setup</span>
-          </div>
-          <p className="leading-relaxed">
-            Create your admin user inside Supabase Dashboard under{" "}
-            <strong className="text-[#29173B]">Authentication → Users → Add user</strong>, then
-            sign in above with those credentials.
-          </p>
-        </div>
 
         <div className="text-center">
           <a href="/" className="text-xs font-semibold text-[#6A329F] hover:text-[#FF7EB9]">
